@@ -2,9 +2,14 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SmartBudget PWA Ultimate Pro</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#070a14">
+    <link rel="icon" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --primary: #6366f1;
@@ -475,6 +480,22 @@
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 4px; }
+        #toast-container:not(.show) { visibility: hidden; }
+        #toast-container { width: max-content; max-width: 92%; }
+        #toast-container.actionable { pointer-events: auto; }
+        #toast-container button.toast-undo { width: auto; padding: 5px 10px; background: white; color: var(--primary-hover); box-shadow: none; }
+        .empty { color: var(--text-light); text-align: center; padding: 10px 0; font-size: 0.78rem; }
+        .row-actions, .jar-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+        .row-actions button, .jar-actions button { padding: 3px 7px !important; font-size: 0.65rem !important; }
+        .jar-card { background: var(--input-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 8px; }
+        .jar-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.85rem; }
+        .jar-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; color: var(--text-light); }
+        .check-row { justify-content: flex-start; gap: 8px; margin-bottom: 12px; }
+        .check-row input { width: 18px; height: 18px; -webkit-appearance: auto; appearance: auto; }
+        .cat-sub { font-size: 0.65rem; color: var(--text-light); font-weight: normal; }
+        .btn-move:disabled { opacity: 0.3; }
+        .account-name-area { cursor: pointer; }
+        .recurring-compact-item.highlight { background: rgba(99,102,241,0.4); border-color: var(--primary); }
     </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -482,7 +503,7 @@
     <div id="toast-container">Notifica</div>
 
     <div id="update-banner">
-        <div class="update-banner-text">🚀 Nuova versione v1.7 disponibile!</div>
+        <div class="update-banner-text">🚀 Nuova versione disponibile!</div>
         <button class="update-banner-btn" onclick="applyAppUpdate()">Aggiorna ora</button>
     </div>
 
@@ -505,7 +526,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v1.7 (Ottimizzata)</span>
+            <span class="app-version-tag">Versione v1.9</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -515,24 +536,24 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v1.7</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v1.9</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
-            <button class="nav-item active" onclick="switchTab('dashboard', this, true)">📊 Dashboard</button>
-            <button class="nav-item" onclick="switchTab('transactions', this, true)">💳 Transazioni</button>
-            <button class="nav-item" onclick="switchTab('patrimony', this, true)">💰 Patrimonio</button>
-            <button class="nav-item" onclick="switchTab('categories', this, true)">🏷️ Categorie</button>
-            <button class="nav-item" onclick="switchTab('savings', this, true)">🎯 Obiettivi & Risparmio</button>
-            <button class="nav-item" onclick="switchTab('recurring', this, true)">🔄 Ricorrenti <span id="recurring-badge" style="display:none; background:var(--warning); color:#000; font-size:0.55rem; padding:1px 4px; border-radius:6px; font-weight:800; margin-left:auto;">PROMEMORIA</span></button>
-            <button class="nav-item" onclick="switchTab('analytics', this, true)">📈 Analisi & Report</button>
+            <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this, true)">📊 Dashboard</button>
+            <button class="nav-item" data-tab="transactions" onclick="switchTab('transactions', this, true)">💳 Transazioni</button>
+            <button class="nav-item" data-tab="patrimony" onclick="switchTab('patrimony', this, true)">💰 Patrimonio</button>
+            <button class="nav-item" data-tab="categories" onclick="switchTab('categories', this, true)">🏷️ Categorie</button>
+            <button class="nav-item" data-tab="savings" onclick="switchTab('savings', this, true)">🎯 Obiettivi & Risparmio</button>
+            <button class="nav-item" data-tab="recurring" onclick="switchTab('recurring', this, true)">🔄 Ricorrenti <span id="recurring-badge" style="display:none; background:var(--warning); color:#000; font-size:0.55rem; padding:1px 4px; border-radius:6px; font-weight:800; margin-left:auto;">PROMEMORIA</span></button>
+            <button class="nav-item" data-tab="analytics" onclick="switchTab('analytics', this, true)">📈 Analisi & Report</button>
         </div>
 
         <div class="sidebar-section-title">Sicurezza & Notifiche</div>
         <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px;">
             <button class="btn-secondary" onclick="configureSecurityPIN()" style="font-size: 0.78rem; padding: 9px;">🔑 Imposta / Modifica PIN</button>
             <button class="btn-secondary" onclick="lockAppNow()" style="font-size: 0.78rem; padding: 9px;">🔒 Blocca App Ora</button>
-            <button class="btn-secondary" onclick="requestNotificationPermission()" style="font-size: 0.78rem; padding: 9px; background: rgba(16,185,129,0.15)!important; color: var(--success)!important; border-color: rgba(16,185,129,0.3)!important;">🔔 Attiva Notifiche Push</button>
+            <button class="btn-secondary" onclick="requestNotificationPermission()" style="font-size: 0.78rem; padding: 9px; background: rgba(16,185,129,0.15)!important; color: var(--success)!important; border-color: rgba(16,185,129,0.3)!important;">🔔 Attiva Notifiche</button>
         </div>
 
         <div class="sidebar-section-title">Gestione Dati & Backup</div>
@@ -546,6 +567,7 @@
     </div>
 
     <div id="tab-dashboard" class="tab-content active">
+        <div class="card" id="backup-notice" style="display:none;"><h2>💾 Fai un backup</h2><p id="backup-notice-text" class="empty"></p><button onclick="exportBackupJSON()">Scarica ora</button></div>
         <div class="dashboard-grid">
             <div class="stat-box">
                 <h3>
@@ -593,32 +615,33 @@
                 <button class="eye-toggle-btn" onclick="toggleAccountsVisibility()" id="eye-trans-btn" title="Mostra/Nascondi Saldi">👁️</button>
             </h2>
             <div class="filter-bar">
-                <select id="filter-type" onchange="renderApp()">
+                <select id="filter-type" onchange="onFilterChange()">
                     <option value="ALL">Tutti i Tipi</option>
                     <option value="Uscita">Solo Uscite</option>
                     <option value="Entrata">Solo Entrate</option>
                     <option value="Giroconto">Solo Giroconti</option>
                 </select>
-                <select id="filter-account" onchange="renderApp()">
+                <select id="filter-account" onchange="onFilterChange()">
                     <option value="ALL">Tutti i Conti</option>
                 </select>
             </div>
             
             <div class="form-group" style="margin-bottom: 6px;">
-                <input type="text" id="search-transaction" placeholder="🔍 Cerca per testo o #tag..." oninput="renderApp()">
+                <input type="text" id="search-transaction" placeholder="🔍 Cerca per testo o #tag..." oninput="onFilterChange()">
             </div>
 
             <div class="date-filter-grid">
                 <div>
                     <label style="font-size:0.65rem;">Dal giorno</label>
-                    <input type="date" id="filter-date-from" onchange="renderApp()" style="padding: 6px; font-size: 0.8rem;">
+                    <input type="date" id="filter-date-from" onchange="onFilterChange()" style="padding: 6px; font-size: 0.8rem;">
                 </div>
                 <div>
                     <label style="font-size:0.65rem;">Al giorno</label>
-                    <input type="date" id="filter-date-to" onchange="renderApp()" style="padding: 6px; font-size: 0.8rem;">
+                    <input type="date" id="filter-date-to" onchange="onFilterChange()" style="padding: 6px; font-size: 0.8rem;">
                 </div>
             </div>
 
+            <div id="filter-summary" class="empty"></div>
             <div class="transaction-list" id="transaction-list"></div>
         </div>
     </div>
@@ -634,7 +657,7 @@
                 </div>
                 <div class="form-group">
                     <label>Saldo Iniziale / Attuale (€)</label>
-                    <input type="number" id="acc-balance" step="0.01" placeholder="0.00" required>
+                    <input type="text" inputmode="decimal" id="acc-balance" placeholder="0.00" required>
                 </div>
                 <div style="display:flex; gap:8px;">
                     <button type="submit" id="account-submit-btn">Salva Conto</button>
@@ -698,17 +721,19 @@
                     <span>⚡ Simulatore Accantonamento Mensile</span>
                     <strong id="sim-savings-val" style="color:var(--primary);">€ 360.00 / mese</strong>
                 </label>
-                <input type="range" class="sim-slider" id="sim-range-input" min="50" max="2000" step="50" value="360" oninput="updateSavingsSimulation()">
+                <input type="range" class="sim-slider" id="sim-range-input" min="0" max="2000" step="10" value="360" oninput="onSimInput()">
                 
                 <div style="font-size: 0.7rem; color: var(--text-light); margin-top: 6px; text-align: center;" id="sim-result-text">
                     Raggiungerai l'obiettivo in circa <strong>16 mesi</strong>.
                 </div>
             </div>
 
+            <div id="goal-monthly-need" class="empty"></div>
+
             <div id="savings-plan-edit-form" style="display: none; border-top: 1px solid var(--card-border); padding-top: 12px; margin-top: 12px;">
                 <div class="form-group">
                     <label>Stipendio / Entrata Mensile (€)</label>
-                    <input type="number" id="savings-salary" placeholder="Es. 1800" oninput="saveSavingsPlanSettings()">
+                    <input type="text" inputmode="decimal" id="savings-salary" placeholder="Es. 1800" onchange="saveSavingsPlanSettings()">
                 </div>
                 
                 <div class="form-group">
@@ -723,12 +748,12 @@
 
                 <div class="form-group">
                     <label>Obiettivo Finale Target (€)</label>
-                    <input type="number" id="goal-target" placeholder="Es. 6000" oninput="saveSavingsPlanSettings()">
+                    <input type="text" inputmode="decimal" id="goal-target" placeholder="Es. 6000" onchange="saveSavingsPlanSettings()">
                 </div>
 
                 <div class="form-group">
                     <label>Orizzonte Temporale Desiderato (Mesi)</label>
-                    <input type="number" id="goal-months" placeholder="Es. 12" oninput="saveSavingsPlanSettings()">
+                    <input type="number" id="goal-months" placeholder="Es. 12" onchange="saveSavingsPlanSettings()">
                 </div>
                 <button class="btn-secondary" onclick="toggleEditSavingsPlan()" style="margin-top:4px;">Salva & Chiudi</button>
             </div>
@@ -775,6 +800,7 @@
             <div class="analytics-report-banner" style="margin-bottom: 10px; font-size: 0.72rem;">
                 💡 Clicca su <strong>"▶️ Applica"</strong> per registrare l'operazione oppure su <strong>"✏️"</strong> per modificarla.
             </div>
+            <button class="btn-secondary" onclick="exportCalendar()" style="margin-bottom:10px;">📅 Aggiungi scadenze al calendario</button>
             <div id="recurring-list"></div>
         </div>
     </div>
@@ -887,1682 +913,911 @@
     </div>
 
     <script>
-        let globalReg = null;
-        let pendingNotificationItemId = null;
+const APP_VERSION = '1.9';
+const KEY_DATA = 'smart_budget_data_autosync';
+const KEY_PLAN = 'smart_budget_savings_settings';
+const KEY_PIN = 'smart_budget_security_pin';
+const PAGE = 40;
+const KEY_BACKUP = 'smart_budget_last_backup';
+const BACKUP_DAYS = 30;
+const LOCK_AFTER_MS = 60000;
+const $ = id => document.getElementById(id);
 
-        const urlParamsCheck = new URLSearchParams(window.location.search);
-        const openIdFromUrl = urlParamsCheck.get('open_recurring');
-        if (openIdFromUrl) {
-            pendingNotificationItemId = openIdFromUrl;
-            localStorage.setItem('smart_budget_pending_notif', openIdFromUrl);
-            window.history.replaceState({}, document.title, window.location.pathname);
-        } else {
-            const storedNotif = localStorage.getItem('smart_budget_pending_notif');
-            if (storedNotif) {
-                pendingNotificationItemId = storedNotif;
-            }
+/* ---------- Utilità ---------- */
+const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+function parseAmount(v) {
+    let s = String(v ?? '').replace(/[\s€]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? round2(s) : NaN;
+}
+const pad = n => String(n).padStart(2, '0');
+const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localMonth = () => localDate().slice(0, 7);
+function fromYMD(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d, 12); }
+const isYMD = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && localDate(fromYMD(s)) === s;
+const fmtDate = d => d.toLocaleDateString('it-IT');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => hideAccounts ? '€ ••••••' : `€ ${(round2(n) || 0).toFixed(2)}`;
+const TAG_RE = /(#[\p{L}\p{N}_]+)/gu;
+const tagsOf = s => (String(s).match(TAG_RE) || []).map(t => t.toLowerCase());
+let lastId = 0;
+const newId = () => (lastId = Math.max(Date.now(), lastId + 1));
+const findAccount = n => data.accounts.find(a => a.name === n);
+const total = () => round2(data.accounts.reduce((s, a) => s + a.balance, 0));
+
+/* ---------- Dati ---------- */
+function defaultData() {
+    const cat = (name, limit, emoji, fixed = false) => ({ name, limit, emoji, fixed });
+    return {
+        categories: {
+            Uscita: [cat('Casa / Affitto', 600, '🏠', true), cat('Spesa Alimentare', 350, '🛒'), cat('Bollette & Utenze', 150, '⚡', true),
+                     cat('Trasporti / Auto', 150, '🚗'), cat('Svago & Ristoranti', 120, '🍕'), cat('Salute & Sport', 80, '💊')],
+            Entrata: [cat('Stipendio', 0, '💰'), cat('Investimenti / Extra', 0, '📈')]
+        },
+        transactions: [], accounts: [{ name: 'Conto Corrente', balance: 0, isMain: true }], recurring: [], jars: []
+    };
+}
+
+// Ripulisce dati salvati o importati (anche dei backup v1.7)
+function normalize(raw) {
+    if (!raw || !Array.isArray(raw.accounts) || !Array.isArray(raw.transactions)) throw new Error('formato');
+    const str = v => String(v ?? '');
+    const num = v => Number.isFinite(Number(v)) ? round2(v) : 0;
+    const id = v => Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : newId();
+    const list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+    const type = v => ['Entrata', 'Uscita', 'Giroconto'].includes(v) ? v : 'Uscita';
+    const cats = k => list(raw.categories?.[k]).map(c => ({
+        name: str(c.name), limit: num(c.limit), emoji: str(c.emoji) || '🏷️',
+        fixed: c.fixed === undefined ? /affitto|bollette|mutuo/i.test(str(c.name)) : !!c.fixed
+    }));
+    const movement = t => type(t.type) === 'Giroconto'
+        ? { type: 'Giroconto', fromAccount: str(t.fromAccount), toAccount: str(t.toAccount) }
+        : { type: type(t.type), accountName: str(t.accountName), category: str(t.category) };
+    return {
+        categories: { Uscita: cats('Uscita'), Entrata: cats('Entrata') },
+        accounts: list(raw.accounts).map(a => ({ name: str(a.name), balance: num(a.balance), isMain: !!a.isMain })),
+        transactions: list(raw.transactions).map(t => ({
+            id: id(t.id), ...movement(t), amount: num(t.amount), desc: str(t.desc),
+            date: isNaN(Date.parse(t.date)) ? new Date().toISOString() : new Date(t.date).toISOString(),
+            ...(t.recurringId ? { recurringId: id(t.recurringId) } : {})
+        })),
+        recurring: list(raw.recurring).map(r => {
+            const nextDate = isYMD(r.nextDate) ? r.nextDate : localDate();
+            return { id: id(r.id), ...movement(r), amount: num(r.amount), desc: str(r.desc),
+                     frequency: str(r.frequency) || 'Mensile', nextDate, anchorDay: Number(r.anchorDay) || fromYMD(nextDate).getDate() };
+        }),
+        jars: list(raw.jars).map(j => ({
+            id: id(j.id), name: str(j.name), target: num(j.target), current: num(j.current), accountName: str(j.accountName),
+            history: list(j.history).filter(h => /^\d{4}-\d{2}$/.test(h.date)).map(h => ({ date: h.date, amount: num(h.amount) }))
+        }))
+    };
+}
+
+function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+
+let data;
+const storedRaw = localStorage.getItem(KEY_DATA);
+if (storedRaw) {
+    // Copia di sicurezza dei dati precedenti all'aggiornamento
+    if (!localStorage.getItem('smart_budget_backup_pre_v18')) {
+        try { localStorage.setItem('smart_budget_backup_pre_v18', storedRaw); } catch {}
+    }
+    try { data = normalize(JSON.parse(storedRaw)); }
+    catch { try { localStorage.setItem('smart_budget_data_corrotti', storedRaw); } catch {} }
+}
+if (!data) data = defaultData();
+if (data.accounts.length && !data.accounts.some(a => a.isMain)) data.accounts[0].isMain = true;
+
+const defaultPlan = { salary: 1800, rule: '50-30-20', target: 6000, months: 12 };
+let savingsSettings = { ...defaultPlan, ...(readJSON(KEY_PLAN) || {}) };
+let userSecurityPin = localStorage.getItem(KEY_PIN);
+let hideAccounts = !!readJSON('smart_budget_hide_acc');
+let currentTheme = localStorage.getItem('smart_budget_theme') === 'light' ? 'light' : 'dark';
+let pieChart, barChart, jarsChart, visibleCount = PAGE, simTouched = false, undoSnapshot = null, toastTimer;
+const openSections = new Set();
+
+function persist() {
+    try {
+        localStorage.setItem(KEY_DATA, JSON.stringify(data));
+        localStorage.setItem(KEY_PLAN, JSON.stringify(savingsSettings));
+    } catch { showToast('⚠️ Memoria piena: dati NON salvati. Fai un backup!'); }
+}
+function saveData() { persist(); renderApp(); }
+
+/* ---------- Toast, annulla, finestre ---------- */
+function showToast(message, undo = false) {
+    const t = $('toast-container');
+    t.textContent = message;
+    if (undo) {
+        const b = document.createElement('button');
+        b.className = 'toast-undo'; b.textContent = 'Annulla'; b.onclick = undoLast;
+        t.appendChild(b);
+    }
+    t.classList.toggle('actionable', undo);
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show', 'actionable'), undo ? 6000 : 2600);
+}
+function removeWithUndo(message, mutate) {
+    const before = JSON.stringify(data);
+    mutate(); saveData();
+    undoSnapshot = { before, after: JSON.stringify(data) };
+    showToast(message, true);
+}
+function undoLast() {
+    if (!undoSnapshot) return;
+    if (JSON.stringify(data) !== undoSnapshot.after) { showToast('Non più annullabile: ci sono modifiche successive.'); return; }
+    data = JSON.parse(undoSnapshot.before); undoSnapshot = null;
+    saveData(); showToast('Eliminazione annullata.');
+}
+function openModal(title, html) {
+    $('fab-container').classList.remove('active');
+    $('fab-modal-title').textContent = title;
+    $('fab-modal-content').innerHTML = html;
+    $('fab-modal').classList.add('active');
+    $('fab-modal-overlay').classList.add('active');
+}
+function closeQuickModal() {
+    ['fab-modal', 'fab-modal-overlay', 'fab-container'].forEach(i => $(i).classList.remove('active'));
+}
+function openCustomPrompt(title, label, callback, isPassword = false, defaultValue = '') {
+    openModal(title, `<form id="prompt-form"><div class="form-group"><label>${esc(label)}</label>
+        <input type="${isPassword ? 'password' : 'text'}" inputmode="${isPassword ? 'numeric' : 'decimal'}" id="prompt-input" value="${esc(defaultValue)}" autocomplete="off"></div>
+        <button type="submit">Conferma</button></form>`);
+    $('prompt-form').onsubmit = e => { e.preventDefault(); const v = $('prompt-input').value.trim(); closeQuickModal(); callback(v); };
+    setTimeout(() => $('prompt-input')?.focus(), 150);
+}
+function askAmount(title, label, def, callback, allowZero = false) {
+    openCustomPrompt(title, label, v => {
+        const n = parseAmount(v);
+        if (isNaN(n) || n < 0 || (!allowZero && n === 0)) return showToast('Importo non valido!');
+        callback(n);
+    }, false, def);
+}
+
+/* ---------- PIN ---------- */
+// Il PIN è solo un blocco schermo: i dati in localStorage non sono cifrati
+async function hashPin(pin) {
+    if (!window.crypto?.subtle) return pin;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('smartbudget:' + pin));
+    return 'h:' + Array.from(new Uint8Array(buf), b => pad(b.toString(16))).join('');
+}
+async function migratePin() {
+    if (userSecurityPin && !userSecurityPin.startsWith('h:')) {
+        userSecurityPin = await hashPin(userSecurityPin);
+        localStorage.setItem(KEY_PIN, userSecurityPin);
+    }
+}
+function showLock() {
+    closeSidebar(); closeQuickModal();
+    $('app-lock-screen').style.display = 'flex';
+    clearPinFields();
+    setTimeout(() => $('p1').focus(), 300);
+}
+function lockAppNow() { userSecurityPin ? showLock() : showToast('Imposta prima un PIN dal menu laterale!'); }
+function configureSecurityPIN() {
+    closeSidebar();
+    openCustomPrompt('Imposta PIN (4 cifre)', 'Nuovo PIN (lascia vuoto per disattivare):', async v => {
+        if (v === '') { localStorage.removeItem(KEY_PIN); userSecurityPin = null; return showToast('Protezione disattivata.'); }
+        if (!/^\d{4}$/.test(v)) return showToast('Inserisci esattamente 4 cifre!');
+        userSecurityPin = await hashPin(v);
+        localStorage.setItem(KEY_PIN, userSecurityPin);
+        showToast('PIN salvato con successo!');
+    }, true);
+}
+function focusNextPin(el, next) { if (el.value.length === 1) $(next).focus(); }
+function clearPinFields() { ['p1', 'p2', 'p3', 'p4'].forEach(i => $(i).value = ''); }
+async function checkEnteredPin() {
+    const pin = ['p1', 'p2', 'p3', 'p4'].map(i => $(i).value).join('');
+    if (pin.length < 4) return;
+    const h = await hashPin(pin);
+    if (h === userSecurityPin || pin === userSecurityPin) {
+        $('app-lock-screen').style.display = 'none';
+        clearPinFields(); openPending();
+    } else { showToast('PIN non corretto!'); clearPinFields(); $('p1').focus(); }
+}
+
+/* ---------- Notifiche e scadenze ---------- */
+const dueItems = () => data.recurring.filter(r => r.nextDate <= localDate());
+async function requestNotificationPermission() {
+    if (!('Notification' in window)) return showToast('Il tuo browser non supporta le notifiche.');
+    if (await Notification.requestPermission() !== 'granted') return showToast('Permesso notifiche negato.');
+    showToast('Notifiche attivate! 🔔');
+    checkRecurringNotifications();
+}
+async function checkRecurringNotifications() {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.ready;
+    const today = localDate();
+    let sent = readJSON('smart_budget_notified');
+    if (sent?.day !== today) sent = { day: today, ids: [] };
+    for (const r of dueItems().filter(r => !sent.ids.includes(r.id))) {
+        const when = r.nextDate === today ? 'Scade oggi' : `Scaduta il ${fmtDate(fromYMD(r.nextDate))}`;
+        try {
+            await reg.showNotification('SmartBudget - Promemoria', { body: `${when}: "${r.desc}"`, tag: `rec-${r.id}`, icon: './icon-192.png', data: { id: r.id } });
+            sent.ids.push(r.id);
+        } catch {}
+    }
+    localStorage.setItem('smart_budget_notified', JSON.stringify(sent));
+}
+function openPending() {
+    const id = localStorage.getItem('smart_budget_pending_notif');
+    if (!id || $('app-lock-screen').style.display === 'flex') return;
+    localStorage.removeItem('smart_budget_pending_notif');
+    openRecurringByNotification(Number(id));
+}
+function openRecurringByNotification(id) {
+    const r = data.recurring.find(x => x.id === id);
+    if (!r) return;
+    openSections.add(groupOf(r));
+    switchTab('recurring'); renderRecurring();
+    setTimeout(() => {
+        const el = $(`recurring-item-${id}`);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('highlight');
+        setTimeout(() => el.classList.remove('highlight'), 2500);
+    }, 200);
+}
+
+/* ---------- Navigazione ---------- */
+function toggleSidebar() { $('sidebar').classList.toggle('active'); $('sidebar-overlay').classList.toggle('active'); }
+function closeSidebar() { $('sidebar').classList.remove('active'); $('sidebar-overlay').classList.remove('active'); }
+function switchTab(tab, btn, fromSidebar = false) {
+    document.querySelectorAll('.tab-content, .nav-item').forEach(e => e.classList.remove('active'));
+    $('tab-' + tab).classList.add('active');
+    (btn || document.querySelector(`.nav-item[data-tab="${tab}"]`)).classList.add('active');
+    if (fromSidebar) closeSidebar();
+    window.scrollTo({ top: 0 });
+    if (tab === 'analytics') renderAnalytics();
+    if (tab === 'savings') updateSavingsPlanUI();
+}
+function toggleTheme() {
+    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('smart_budget_theme', currentTheme);
+    applyTheme(); renderApp();
+}
+function applyTheme() {
+    document.body.setAttribute('data-theme', currentTheme);
+    $('theme-toggle-icon').textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+}
+function toggleAccountsVisibility() {
+    hideAccounts = !hideAccounts;
+    localStorage.setItem('smart_budget_hide_acc', JSON.stringify(hideAccounts));
+    renderApp();
+}
+function toggleFabMenu(e) { e?.stopPropagation(); $('fab-container').classList.toggle('active'); }
+function handleBodyClick(e) { if (!$('fab-container').contains(e.target)) $('fab-container').classList.remove('active'); }
+
+/* ---------- Movimenti ---------- */
+function applyEffect(t, sign = 1) {
+    const move = (name, delta) => { const a = findAccount(name); if (a) a.balance = round2(a.balance + sign * delta); };
+    if (t.type === 'Giroconto') { move(t.fromAccount, -t.amount); move(t.toAccount, t.amount); }
+    else move(t.accountName, t.type === 'Entrata' ? t.amount : -t.amount);
+}
+function deleteTransaction(id) {
+    const t = data.transactions.find(x => x.id === id);
+    if (!t) return;
+    removeWithUndo('Transazione rimossa.', () => { applyEffect(t, -1); data.transactions = data.transactions.filter(x => x !== t); });
+}
+const options = (values, selected, label = v => v) =>
+    values.map(v => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(label(v))}</option>`).join('');
+
+function movementFields(m) {
+    const names = data.accounts.map(a => a.name);
+    const main = data.accounts.find(a => a.isMain)?.name;
+    return `<div class="form-group"><label>Tipo</label><select id="f-type" onchange="syncMovementFields()">${options(['Uscita', 'Entrata', 'Giroconto'], m.type)}</select></div>
+        <div id="f-standard">
+            <div class="form-group"><label>Conto</label><select id="f-account">${options(names, m.accountName || main)}</select></div>
+            <div class="form-group"><label>Categoria</label><select id="f-category" data-selected="${esc(m.category)}"></select></div>
+        </div>
+        <div id="f-transfer">
+            <div class="form-group"><label>Conto Origine</label><select id="f-from">${options(names, m.fromAccount || main)}</select></div>
+            <div class="form-group"><label>Conto Destinazione</label><select id="f-to">${options(names, m.toAccount || names.find(n => n !== main))}</select></div>
+        </div>`;
+}
+function syncMovementFields() {
+    const type = $('f-type').value, transfer = type === 'Giroconto';
+    $('f-standard').style.display = transfer ? 'none' : 'block';
+    $('f-transfer').style.display = transfer ? 'block' : 'none';
+    if (transfer) return;
+    const cats = data.categories[type];
+    $('f-category').innerHTML = options(cats.map(c => c.name), $('f-category').dataset.selected, n => `${cats.find(c => c.name === n).emoji} ${n}`);
+}
+function readMovement() {
+    const type = $('f-type').value;
+    if (type === 'Giroconto') {
+        const fromAccount = $('f-from').value, toAccount = $('f-to').value;
+        if (!fromAccount || !toAccount || fromAccount === toAccount) { showToast('Scegli due conti differenti!'); return null; }
+        return { type, fromAccount, toAccount };
+    }
+    const accountName = $('f-account').value, category = $('f-category').value;
+    if (!accountName || !category) { showToast('Servono un conto e una categoria!'); return null; }
+    return { type, accountName, category };
+}
+
+function openTransactionForm(id) {
+    const old = data.transactions.find(t => t.id === id);
+    const t = old || { type: 'Uscita', date: new Date().toISOString() };
+    openModal(old ? '✏️ Modifica Transazione' : '💳 Registra Transazione', `<form id="t-form">${movementFields(t)}
+        <div class="form-group"><label>Importo (€)</label><input type="text" inputmode="decimal" id="f-amount" value="${old ? old.amount.toFixed(2) : ''}" placeholder="0,00" required></div>
+        <div class="form-group"><label>Data</label><input type="date" id="f-date" value="${localDate(new Date(t.date))}" required></div>
+        <div class="form-group"><label>Descrizione & Tag (es. Cena #vacanza)</label><input type="text" id="f-desc" value="${esc(old?.desc)}" placeholder="Nota o #etichetta..."></div>
+        <button type="submit">Salva Transazione</button></form>`);
+    syncMovementFields();
+    $('t-form').onsubmit = e => {
+        e.preventDefault();
+        const m = readMovement(); if (!m) return;
+        const amount = parseAmount($('f-amount').value);
+        if (!(amount > 0)) return showToast('Importo non valido!');
+        const day = $('f-date').value;
+        const date = old && localDate(new Date(old.date)) === day ? old.date
+            : day === localDate() ? new Date().toISOString() : fromYMD(day).toISOString();
+        const next = { id: old ? old.id : newId(), ...m, amount, date, desc: $('f-desc').value.trim() || m.category || 'Giroconto',
+                       ...(old?.recurringId ? { recurringId: old.recurringId } : {}) };
+        const levelBefore = budgetLevel(next);
+        if (old) { applyEffect(old, -1); data.transactions[data.transactions.indexOf(old)] = next; }
+        else data.transactions.unshift(next);
+        applyEffect(next);
+        data.transactions.sort((a, b) => b.date.localeCompare(a.date));
+        closeQuickModal(); saveData(); showToast(budgetMessage(next, levelBefore) || 'Transazione salvata!');
+    };
+}
+
+// 0 = ok, 1 = oltre l'80%, 2 = oltre il limite (solo mese corrente)
+function budgetLevel(t) {
+    const c = t.type === 'Uscita' && data.categories.Uscita.find(x => x.name === t.category);
+    if (!c || !(c.limit > 0) || localDate(new Date(t.date)).slice(0, 7) !== localMonth()) return 0;
+    const now = new Date(), spent = round2(monthTotals(now.getFullYear(), now.getMonth()).byCategory[c.name] || 0);
+    return spent > c.limit ? 2 : spent >= c.limit * 0.8 ? 1 : 0;
+}
+function budgetMessage(t, before) {
+    const level = budgetLevel(t);
+    if (level <= before) return '';
+    return level === 2 ? `🚨 Budget "${t.category}" superato!` : `⚠️ "${t.category}": oltre l'80% del budget`;
+}
+
+/* ---------- Calendario ---------- */
+// Il calendario del telefono avvisa anche ad app chiusa
+function buildICS() {
+    const text = v => String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+    const day = s => s.replace(/-/g, '');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const rule = r => {
+        if (r.frequency === 'Giornaliera') return 'FREQ=DAILY';
+        if (r.frequency === 'Settimanale') return 'FREQ=WEEKLY';
+        const anchor = r.anchorDay || fromYMD(r.nextDate).getDate();
+        const base = r.frequency === 'Annuale' ? `FREQ=YEARLY;BYMONTH=${fromYMD(r.nextDate).getMonth() + 1}`
+            : `FREQ=MONTHLY;INTERVAL=${{ Trimestrale: 3, Semestrale: 6 }[r.frequency] || 1}`;
+        if (anchor <= 28) return `${base};BYMONTHDAY=${anchor}`;
+        return `${base};BYMONTHDAY=${Array.from({ length: anchor - 27 }, (_, i) => 28 + i).join(',')};BYSETPOS=-1`;
+    };
+    const events = data.recurring.flatMap(r => {
+        const title = text(`SmartBudget: ${r.desc}${r.amount > 0 ? ` (€ ${r.amount.toFixed(2)})` : ''}`);
+        return ['BEGIN:VEVENT', `UID:rec-${r.id}@smartbudget`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(r.nextDate)}`, `RRULE:${rule(r)}`,
+                `SUMMARY:${title}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'];
+    });
+    const fold = line => Array.from(line).reduce((out, ch, i) => out + (i && i % 60 === 0 ? '\r\n ' : '') + ch, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SmartBudget//IT', ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+function exportCalendar() {
+    if (!data.recurring.length) return showToast('Nessun promemoria da esportare.');
+    download('smartbudget_scadenze.ics', buildICS(), 'text/calendar;charset=utf-8');
+    showToast('Apri il file per aggiungerlo al calendario.');
+}
+
+/* ---------- Ricorrenti ---------- */
+function calculateNextDueDate(current, frequency, anchorDay) {
+    const d = fromYMD(current);
+    if (frequency === 'Giornaliera') d.setDate(d.getDate() + 1);
+    else if (frequency === 'Settimanale') d.setDate(d.getDate() + 7);
+    else {
+        const step = { Mensile: 1, Trimestrale: 3, Semestrale: 6, Annuale: 12 }[frequency] || 1;
+        const target = new Date(d.getFullYear(), d.getMonth() + step, 1, 12);
+        const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+        target.setDate(Math.min(anchorDay || d.getDate(), last));
+        return localDate(target);
+    }
+    return localDate(d);
+}
+function executeRecurringAction(id) {
+    const r = data.recurring.find(x => x.id === id);
+    if (!r) return;
+    const needed = r.type === 'Giroconto' ? [r.fromAccount, r.toAccount] : [r.accountName];
+    if (!needed.every(findAccount)) return showToast('Conto mancante: modifica il promemoria.');
+    const run = amount => {
+        const { type, accountName, category, fromAccount, toAccount, desc } = r;
+        const date = r.nextDate < localDate() ? fromYMD(r.nextDate).toISOString() : new Date().toISOString();
+        const base = type === 'Giroconto' ? { type, fromAccount, toAccount } : { type, accountName, category };
+        const t = { id: newId(), ...base, amount, desc, date, recurringId: r.id };
+        const levelBefore = budgetLevel(t);
+        data.transactions.unshift(t); applyEffect(t);
+        data.transactions.sort((a, b) => b.date.localeCompare(a.date));
+        r.nextDate = calculateNextDueDate(r.nextDate, r.frequency, r.anchorDay);
+        saveData(); showToast(budgetMessage(t, levelBefore) || `"${desc}" registrata!`);
+    };
+    r.amount > 0 ? run(r.amount) : askAmount('Applica Promemoria', `Importo per "${r.desc}" (€):`, '', run);
+}
+function openRecurringForm(id) {
+    const old = data.recurring.find(r => r.id === id);
+    const r = old || { type: 'Uscita', frequency: 'Mensile', nextDate: localDate() };
+    openModal(old ? '✏️ Modifica Promemoria' : '🔄 Nuovo Promemoria', `<form id="r-form">${movementFields(r)}
+        <div class="form-group"><label>Frequenza</label><select id="f-frequency">${options(['Giornaliera', 'Settimanale', 'Mensile', 'Trimestrale', 'Semestrale', 'Annuale'], r.frequency)}</select></div>
+        <div class="form-group"><label>Prossima Scadenza</label><input type="date" id="f-date" value="${r.nextDate}" required></div>
+        <div class="form-group"><label>Importo (€) - vuoto = variabile</label><input type="text" inputmode="decimal" id="f-amount" value="${r.amount > 0 ? r.amount.toFixed(2) : ''}" placeholder="0,00"></div>
+        <div class="form-group"><label>Descrizione</label><input type="text" id="f-desc" value="${esc(old?.desc)}" placeholder="Es. Affitto..." required></div>
+        <button type="submit">${old ? 'Salva Modifiche' : 'Crea Ricorrente'}</button></form>`);
+    syncMovementFields();
+    $('r-form').onsubmit = e => {
+        e.preventDefault();
+        const m = readMovement(); if (!m) return;
+        const raw = $('f-amount').value.trim(), amount = raw ? parseAmount(raw) : 0;
+        if (!(amount >= 0)) return showToast('Importo non valido!');
+        const nextDate = $('f-date').value;
+        const anchorDay = old && old.nextDate === nextDate ? old.anchorDay : fromYMD(nextDate).getDate();
+        const next = { id: old ? old.id : newId(), ...m, amount, nextDate, anchorDay, frequency: $('f-frequency').value, desc: $('f-desc').value.trim() };
+        if (old) data.recurring[data.recurring.indexOf(old)] = next; else data.recurring.push(next);
+        closeQuickModal(); saveData(); showToast('Promemoria salvato!');
+    };
+}
+function deleteRecurringItem(id) {
+    removeWithUndo('Promemoria eliminato.', () => data.recurring = data.recurring.filter(r => r.id !== id));
+}
+
+/* ---------- Categorie ---------- */
+function openCategoryForm(type, name) {
+    const old = name === undefined ? null : data.categories[type].find(c => c.name === name);
+    openModal(old ? `✏️ ${old.name}` : '🏷️ Nuova Categoria', `<form id="c-form">
+        ${old ? '' : `<div class="form-group"><label>Tipo</label><select id="f-ctype">${options(['Uscita', 'Entrata'], 'Uscita')}</select></div>`}
+        <div class="form-group"><label>Nome Categoria</label><input type="text" id="f-name" value="${esc(old?.name)}" placeholder="Es. Palestra" required></div>
+        <div class="form-group"><label>Emoji Icona</label><input type="text" id="f-emoji" value="${esc(old?.emoji || '🏷️')}" maxlength="4"></div>
+        <div class="form-group"><label>Limite Budget Mensile (€)</label><input type="text" inputmode="decimal" id="f-limit" value="${(old ? old.limit : 150).toFixed(2)}"></div>
+        <label class="check-row"><input type="checkbox" id="f-fixed" ${old?.fixed ? 'checked' : ''}> Spesa fissa (esclusa dalla media giornaliera)</label>
+        <button type="submit">Salva</button></form>`);
+    $('c-form').onsubmit = e => {
+        e.preventDefault();
+        const limit = parseAmount($('f-limit').value || '0');
+        if (!(limit >= 0)) return showToast('Importo non valido!');
+        const values = { limit, emoji: $('f-emoji').value.trim() || '🏷️', fixed: $('f-fixed').checked };
+        const t = old ? type : $('f-ctype').value, n = $('f-name').value.trim();
+        if (!n) return showToast('Scrivi un nome!');
+        if (data.categories[t].some(c => c !== old && c.name.toLowerCase() === n.toLowerCase())) return showToast('Esiste già questa categoria!');
+        if (old) {
+            [...data.transactions, ...data.recurring].forEach(x => { if (x.type === t && x.category === old.name) x.category = n; });
+            Object.assign(old, values, { name: n });
+        } else data.categories[t].push({ name: n, ...values });
+        closeQuickModal(); saveData(); showToast('Categoria salvata!');
+    };
+}
+function deleteCategory(type, name) {
+    removeWithUndo('Categoria eliminata.', () => data.categories[type] = data.categories[type].filter(c => c.name !== name));
+}
+
+/* ---------- Conti ---------- */
+function setMainAccount(name) { data.accounts.forEach(a => a.isMain = a.name === name); saveData(); showToast(`Conto principale: ${name}`); }
+function moveAccount(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= data.accounts.length) return;
+    [data.accounts[i], data.accounts[j]] = [data.accounts[j], data.accounts[i]];
+    saveData();
+}
+function editAccount(name) {
+    const a = findAccount(name); if (!a) return;
+    switchTab('patrimony');
+    $('acc-original-name').value = a.name; $('acc-name').value = a.name; $('acc-balance').value = a.balance.toFixed(2);
+    $('account-form-title').textContent = `Modifica Conto: ${a.name}`;
+    $('account-submit-btn').textContent = 'Aggiorna Conto';
+    $('account-cancel-btn').style.display = 'inline-block';
+}
+function cancelEditAccount() {
+    $('account-form').reset(); $('acc-original-name').value = '';
+    $('account-form-title').textContent = 'Aggiungi / Crea Conto';
+    $('account-submit-btn').textContent = 'Salva Conto';
+    $('account-cancel-btn').style.display = 'none';
+}
+function renameAccount(from, to) {
+    [...data.transactions, ...data.recurring, ...data.jars].forEach(x =>
+        ['accountName', 'fromAccount', 'toAccount'].forEach(k => { if (x[k] === from) x[k] = to; }));
+}
+function submitAccount(e) {
+    e.preventDefault();
+    const original = $('acc-original-name').value, name = $('acc-name').value.trim(), balance = parseAmount($('acc-balance').value);
+    if (!name || isNaN(balance)) return showToast('Nome o saldo non validi!');
+    if (data.accounts.some(a => a.name !== original && a.name.toLowerCase() === name.toLowerCase())) return showToast('Esiste già un conto con questo nome!');
+    const a = original && findAccount(original);
+    if (a) { a.name = name; a.balance = balance; if (name !== original) renameAccount(original, name); }
+    else data.accounts.push({ name, balance, isMain: !data.accounts.length });
+    cancelEditAccount(); saveData(); showToast('Conto salvato!');
+}
+function deleteAccount(name) {
+    const uses = x => [x.accountName, x.fromAccount, x.toAccount].includes(name);
+    const nT = data.transactions.filter(uses).length, nR = data.recurring.filter(uses).length;
+    if (!confirm(`Eliminare "${name}"?\n${nT} transazioni resteranno nello storico, ${nR} promemoria collegati saranno eliminati.`)) return;
+    removeWithUndo('Conto eliminato.', () => {
+        data.recurring = data.recurring.filter(r => !uses(r));
+        data.jars.forEach(j => { if (j.accountName === name) j.accountName = ''; });
+        let old = `${name} (eliminato)`;
+        while (data.transactions.some(t => [t.accountName, t.fromAccount, t.toAccount].includes(old))) old += ' *';
+        renameAccount(name, old);
+        data.accounts = data.accounts.filter(a => a.name !== name);
+        if (data.accounts.length && !data.accounts.some(a => a.isMain)) data.accounts[0].isMain = true;
+    });
+}
+
+/* ---------- Barattoli ---------- */
+// Un barattolo collegato a un conto è una quota "riservata" di quel saldo
+const reserved = (name, except) => round2(data.jars.filter(j => j.accountName === name && j !== except).reduce((s, j) => s + j.current, 0));
+const available = (name, except) => round2((findAccount(name)?.balance || 0) - reserved(name, except));
+function recordJar(j) {
+    const h = j.history.find(x => x.date === localMonth());
+    if (h) h.amount = j.current; else j.history.push({ date: localMonth(), amount: j.current });
+}
+function openJarForm(id) {
+    const old = data.jars.find(j => j.id === id);
+    openModal(old ? '✏️ Modifica Barattolo' : '🏺 Nuovo Barattolo', `<form id="j-form">
+        <div class="form-group"><label>Nome Obiettivo</label><input type="text" id="f-name" value="${esc(old?.name)}" required></div>
+        <div class="form-group"><label>Target Finale (€)</label><input type="text" inputmode="decimal" id="f-target" value="${old ? old.target.toFixed(2) : ''}" required></div>
+        <div class="form-group"><label>Accantonato (€)</label><input type="text" inputmode="decimal" id="f-current" value="${(old ? old.current : 0).toFixed(2)}"></div>
+        <div class="form-group"><label>Conto collegato</label><select id="f-jaccount"><option value="">Nessuno</option>${options(data.accounts.map(a => a.name), old?.accountName)}</select></div>
+        <button type="submit">Salva Barattolo</button></form>`);
+    $('j-form').onsubmit = e => {
+        e.preventDefault();
+        const name = $('f-name').value.trim(), target = parseAmount($('f-target').value), current = parseAmount($('f-current').value || '0');
+        const accountName = $('f-jaccount').value;
+        if (!name || !(target > 0) || !(current >= 0)) return showToast('Dati non validi!');
+        if (accountName && current > available(accountName, old)) return showToast('Saldo libero del conto insufficiente!');
+        const j = old || { id: newId(), history: [] };
+        Object.assign(j, { name, target, current, accountName });
+        recordJar(j);
+        if (!old) data.jars.push(j);
+        closeQuickModal(); saveData(); showToast('Barattolo salvato!');
+    };
+}
+function moveJar(id, sign) {
+    const j = data.jars.find(x => x.id === id); if (!j) return;
+    askAmount(`${sign > 0 ? 'Versa in' : 'Preleva da'} "${j.name}"`, 'Importo (€):', '50,00', n => {
+        if (sign < 0 && n > j.current) return showToast('Nel barattolo non c\'è abbastanza!');
+        if (sign > 0 && j.accountName && n > round2(available(j.accountName))) return showToast('Saldo libero del conto insufficiente!');
+        j.current = round2(j.current + sign * n);
+        recordJar(j); saveData(); showToast('Barattolo aggiornato!');
+    });
+}
+function deleteJar(id) { removeWithUndo('Barattolo eliminato.', () => data.jars = data.jars.filter(j => j.id !== id)); }
+function openQuickModal(kind) {
+    ({ transaction: openTransactionForm, recurring: openRecurringForm, category: openCategoryForm, jar: openJarForm })[kind]();
+}
+
+/* ---------- Grafici ---------- */
+function drawChart(previous, canvasId, config) {
+    previous?.destroy();
+    if (!window.Chart) return null;
+    return new Chart($(canvasId), config);
+}
+function chartOptions(legend, axes = true) {
+    const color = currentTheme === 'dark' ? '#f8fafc' : '#0f172a', grid = currentTheme === 'dark' ? '#1e293b' : '#e2e8f0';
+    const font = { size: 9 };
+    return {
+        responsive: true, maintainAspectRatio: false,
+        ...(axes ? { scales: { x: { ticks: { color, font }, grid: { display: false } }, y: { ticks: { color, font, display: !hideAccounts }, grid: { color: grid } } } } : {}),
+        plugins: { legend: { position: legend, labels: { color, boxWidth: 8, font } }, tooltip: { enabled: !hideAccounts } }
+    };
+}
+const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#c084fc', '#94a3b8', '#14b8a6', '#ec4899', '#84cc16'];
+function renderJars() {
+    $('jars-container').innerHTML = data.jars.length ? data.jars.map(j => {
+        const pct = j.target > 0 ? j.current / j.target * 100 : 0;
+        const free = j.accountName ? available(j.accountName) : 0;
+        return `<div class="jar-card"><div class="jar-head"><strong>🏺 ${esc(j.name)}</strong><div class="jar-actions">
+            <button class="btn-edit" onclick="moveJar(${j.id},1)">+ Versa</button><button class="btn-edit" onclick="moveJar(${j.id},-1)">− Preleva</button>
+            <button class="btn-edit" onclick="openJarForm(${j.id})">✏️</button><button class="btn-danger" onclick="deleteJar(${j.id})">✕</button></div></div>
+            <div class="savings-progress-track"><div class="savings-progress-fill" style="width:${Math.min(pct, 100)}%"></div></div>
+            <div class="jar-meta"><span>Accantonato: <strong>${money(j.current)}</strong></span><span>Target: <strong>${money(j.target)}</strong> (${pct.toFixed(0)}%)</span></div>
+            ${j.accountName ? `<div class="jar-meta"><span>🔗 ${esc(j.accountName)}</span><span style="color:${free < 0 ? 'var(--danger)' : 'inherit'}">${free < 0 ? '⚠️ Saldo non copre i barattoli' : `Libero: ${money(free)}`}</span></div>` : ''}</div>`;
+    }).join('') : '<p class="empty">Nessun barattolo attivo.</p>';
+    const labels = [...new Set(data.jars.flatMap(j => j.history.map(h => h.date)))].sort();
+    jarsChart = drawChart(jarsChart, 'jarsTrendChart', { type: 'line', options: chartOptions('bottom'), data: { labels, datasets: data.jars.map((j, i) => {
+        let last = null;
+        return { label: j.name, borderColor: COLORS[i % 10], backgroundColor: COLORS[i % 10], tension: 0.2,
+                 data: labels.map(m => { const h = j.history.find(x => x.date === m); if (h) last = h.amount; return last; }) };
+    }) } });
+}
+
+/* ---------- Piano di risparmio ---------- */
+function toggleEditSavingsPlan() {
+    const f = $('savings-plan-edit-form'), open = f.style.display === 'none';
+    f.style.display = open ? 'block' : 'none';
+    $('btn-toggle-edit-plan').textContent = open ? '✕ Chiudi' : '✏️ Configura';
+}
+function fillPlanForm() {
+    $('savings-salary').value = savingsSettings.salary; $('savings-rule').value = savingsSettings.rule;
+    $('goal-target').value = savingsSettings.target; $('goal-months').value = savingsSettings.months;
+}
+function saveSavingsPlanSettings() {
+    const n = id => Math.max(parseAmount($(id).value) || 0, 0);
+    savingsSettings = { salary: n('savings-salary'), rule: $('savings-rule').value, target: n('goal-target'), months: Math.max(Math.round(n('goal-months')), 1) };
+    simTouched = false; persist(); updateSavingsPlanUI();
+}
+function planSplit() {
+    const [needs, wants, save] = { '50-30-20': [.5, .3, .2], '60-20-10-10': [.6, .2, .2], 'custom-20': [.55, .25, .2], 'custom-30': [.5, .2, .3] }[savingsSettings.rule] || [.5, .3, .2];
+    return { needs: savingsSettings.salary * needs, wants: savingsSettings.salary * wants, save: savingsSettings.salary * save };
+}
+function updateSavingsPlanUI() {
+    const p = planSplit(), saved = Math.max(total(), 0), target = savingsSettings.target;
+    const pct = target > 0 ? saved / target * 100 : 0;
+    $('plan-needs').textContent = money(p.needs); $('plan-wants').textContent = money(p.wants); $('plan-savings').textContent = money(p.save);
+    $('goal-current-saved').textContent = money(saved); $('goal-target-label').textContent = money(target);
+    $('goal-percentage-label').textContent = `${pct.toFixed(1)}%`;
+    $('goal-progress-bar').style.width = `${Math.min(pct, 100)}%`;
+    const need = Math.max(target - saved, 0) / savingsSettings.months;
+    $('goal-monthly-need').innerHTML = need > 0
+        ? `Per arrivarci in <strong>${savingsSettings.months} mesi</strong> servono <strong>${money(need)}/mese</strong> (il piano ne prevede ${money(p.save)}).` : '';
+    if (!simTouched) {
+        const s = $('sim-range-input');
+        s.max = Math.max(2000, Math.ceil(p.save / 500) * 1000);
+        s.value = Math.round(p.save / 10) * 10;
+    }
+    updateSavingsSimulation();
+    renderJars();
+}
+function onSimInput() { simTouched = true; updateSavingsSimulation(); }
+function updateSavingsSimulation() {
+    const v = Number($('sim-range-input').value), saved = Math.max(total(), 0), left = round2(savingsSettings.target - saved);
+    $('sim-savings-val').textContent = `${money(v)} / mese`;
+    const months = Math.ceil(left / v), y = Math.floor(months / 12), m = months % 12;
+    $('sim-result-text').innerHTML = left <= 0 ? '🎉 <strong>Obiettivo centrato!</strong>' : v <= 0 ? '⚠️ Seleziona un accantonamento maggiore di zero.'
+        : `Colmerai i restanti <strong>${money(left)}</strong> in circa <strong>${y ? `${y} ${y === 1 ? 'anno' : 'anni'}${m ? ` e ${m} ${m === 1 ? 'mese' : 'mesi'}` : ''}` : `${months} mesi`}</strong>.`;
+    [['proj-6m', 6], ['proj-1y', 12], ['proj-3y', 36]].forEach(([id, n]) => $(id).textContent = money(saved + v * n));
+}
+
+/* ---------- Riepiloghi ---------- */
+function monthTotals(year, month) {
+    const out = { income: 0, expense: 0, byCategory: {} };
+    data.transactions.forEach(t => {
+        const d = new Date(t.date);
+        if (d.getFullYear() !== year || d.getMonth() !== month) return;
+        if (t.type === 'Entrata') out.income += t.amount;
+        if (t.type === 'Uscita') { out.expense += t.amount; out.byCategory[t.category] = (out.byCategory[t.category] || 0) + t.amount; }
+    });
+    out.income = round2(out.income); out.expense = round2(out.expense);
+    return out;
+}
+// Previsione = già registrato + ritmo delle spese variabili + ricorrenti ancora in arrivo
+function forecast(now = new Date()) {
+    const y = now.getFullYear(), m = now.getMonth(), day = now.getDate(), days = new Date(y, m + 1, 0).getDate();
+    const cur = monthTotals(y, m), today = localDate(now), end = localDate(new Date(y, m, days, 12));
+    const fixed = new Set(data.categories.Uscita.filter(c => c.fixed).map(c => c.name));
+    const variable = data.transactions.filter(t => {
+        const d = localDate(new Date(t.date));
+        return t.type === 'Uscita' && !t.recurringId && !fixed.has(t.category) && d.slice(0, 7) === today.slice(0, 7) && d <= today;
+    }).reduce((s, t) => s + t.amount, 0);
+    const daily = variable / day;
+    let inExp = 0, inInc = 0, unknown = 0;
+    data.recurring.forEach(r => {
+        if (r.type === 'Giroconto') return;
+        let d = r.nextDate;
+        for (let i = 0; d <= end && i < 400; i++) {
+            if (!(r.amount > 0)) unknown++;
+            else if (r.type === 'Uscita') inExp += r.amount;
+            else inInc += r.amount;
+            d = calculateNextDueDate(d, r.frequency, r.anchorDay);
         }
+    });
+    const expense = round2(cur.expense + daily * (days - day) + inExp);
+    return { daily, expense, balance: round2(cur.income + inInc - expense), upcoming: round2(inExp), unknown };
+}
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').then(reg => {
-                    globalReg = reg;
-                    reg.onupdatefound = () => {
-                        const installingWorker = reg.installing;
-                        if (installingWorker) {
-                            installingWorker.onstatechange = () => {
-                                if (installingWorker.state === 'installed') {
-                                    if (navigator.serviceWorker.controller) {
-                                        document.getElementById('update-banner').classList.add('show');
-                                    }
-                                }
-                            };
-                        }
-                    };
-                }).catch(err => console.log('SW fallito:', err));
-            });
-        }
+function renderAnalytics() {
+    const ys = $('analytics-year'), now = new Date();
+    const years = new Set([now.getFullYear(), ...data.transactions.map(t => new Date(t.date).getFullYear())]);
+    for (let i = -3; i <= 2; i++) years.add(now.getFullYear() + i);
+    const chosenYear = Number(ys.value) || now.getFullYear();
+    if (!ys.options.length) $('analytics-month').value = now.getMonth();
+    ys.innerHTML = options([...years].sort().map(String), String(chosenYear));
+    const month = Number($('analytics-month').value), year = Number(ys.value);
+    const s = monthTotals(year, month), savings = round2(s.income - s.expense), rate = s.income > 0 ? savings / s.income * 100 : 0;
+    $('ana-income').textContent = money(s.income); $('ana-expense').textContent = money(s.expense);
+    $('ana-savings').textContent = money(savings); $('ana-savings').className = `value ${savings >= 0 ? 'income' : 'expense'}`;
+    $('ana-savings-rate').textContent = `${rate.toFixed(1)}%`; $('ana-net-flow').textContent = money(savings);
+    $('analytics-summary-text').innerHTML = `Nel periodo hai registrato entrate per <strong>${money(s.income)}</strong> e uscite per <strong>${money(s.expense)}</strong>.`;
+    $('ana-financial-advice').textContent = !s.income && !s.expense ? 'Nessuna transazione in questo mese.'
+        : savings < 0 ? '⚠️ Le uscite superano le entrate in questo periodo.'
+        : rate >= 20 ? `🌟 Eccellente! Tasso di risparmio del ${rate.toFixed(1)}%.` : `👍 Gestione regolare. Il tasso di risparmio (${rate.toFixed(1)}%) può crescere.`;
+    const labels = Object.keys(s.byCategory);
+    const emoji = n => data.categories.Uscita.find(c => c.name === n)?.emoji || '🏷️';
+    pieChart = drawChart(pieChart, 'categoryPieChart', { type: 'doughnut', options: chartOptions('bottom', false), data: {
+        labels: labels.length ? labels.map(n => `${emoji(n)} ${n}`) : ['Nessuna spesa'],
+        datasets: [{ data: labels.length ? labels.map(n => round2(s.byCategory[n])) : [1], backgroundColor: COLORS, borderWidth: 0 }] } });
+    const count = Number($('trend-months-select').value) || 6;
+    const trend = Array.from({ length: count }, (_, i) => new Date(year, month - (count - 1 - i), 1));
+    const sums = trend.map(d => monthTotals(d.getFullYear(), d.getMonth()));
+    barChart = drawChart(barChart, 'trendBarChart', { type: 'bar', options: chartOptions('top'), data: {
+        labels: trend.map(d => d.toLocaleString('it-IT', { month: 'short', year: '2-digit' })),
+        datasets: [{ label: 'Entrate', data: sums.map(x => x.income), backgroundColor: '#10b981', borderRadius: 4 },
+                   { label: 'Uscite', data: sums.map(x => x.expense), backgroundColor: '#ef4444', borderRadius: 4 }] } });
+    const tags = [...new Set(data.transactions.flatMap(t => tagsOf(t.desc)))].sort();
+    const sel = $('analytics-tag-select'), current = sel.value;
+    sel.innerHTML = '<option value="">Seleziona un #tag...</option>' + options(tags, current);
+    renderTagAnalytics();
+}
+function renderTagAnalytics() {
+    const tag = $('analytics-tag-select').value, box = $('tag-analytics-result');
+    if (!tag) { box.textContent = 'Seleziona un hashtag per vedere i totali.'; return; }
+    const list = data.transactions.filter(t => tagsOf(t.desc).includes(tag));
+    const sum = type => list.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
+    box.innerHTML = `🏷️ <strong>${esc(tag)}</strong>: ${list.length} transazioni, uscite <strong>${money(sum('Uscita'))}</strong>, entrate <strong>${money(sum('Entrata'))}</strong>.`;
+}
+function filterByTag(tag) { $('search-transaction').value = tag; visibleCount = PAGE; switchTab('transactions'); renderTransactions(); }
 
-        function showToast(message) {
-            const toast = document.getElementById('toast-container');
-            toast.textContent = message;
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 2300);
-        }
+/* ---------- Elenchi ---------- */
+function filteredTransactions() {
+    const type = $('filter-type').value, acc = $('filter-account').value, q = $('search-transaction').value.trim().toLowerCase();
+    const from = $('filter-date-from').value, to = $('filter-date-to').value;
+    return data.transactions.filter(t => {
+        const day = localDate(new Date(t.date));
+        return (type === 'ALL' || t.type === type) && (acc === 'ALL' || [t.accountName, t.fromAccount, t.toAccount].includes(acc))
+            && (!q || t.desc.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q))
+            && (!from || day >= from) && (!to || day <= to);
+    });
+}
+function onFilterChange() { visibleCount = PAGE; renderTransactions(); }
+function showMore() { visibleCount += PAGE; renderTransactions(); }
+function renderTransactions() {
+    const sel = $('filter-account'), current = sel.value;
+    sel.innerHTML = '<option value="ALL">Tutti i Conti</option>' + options(data.accounts.map(a => a.name), current);
+    if (!sel.value) sel.value = 'ALL';
+    const all = filteredTransactions();
+    const sum = type => all.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
+    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${money(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong>`;
+    const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
+    $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
+        const transfer = t.type === 'Giroconto', kind = t.type.toLowerCase(), sign = transfer ? '' : t.type === 'Entrata' ? '+' : '-';
+        const cat = !transfer && data.categories[t.type].find(c => c.name === t.category);
+        const meta = transfer ? `Da <strong>${esc(t.fromAccount)}</strong> a <strong>${esc(t.toAccount)}</strong>` : `<span class="t-tag">${esc(cat?.emoji || '🏷️')} ${esc(t.category)}</span> • ${esc(t.accountName)}`;
+        return `<div class="transaction-card"><div class="transaction-left"><div class="transaction-badge ${kind}">${sign || '🔄'}</div>
+            <div class="transaction-details"><span class="t-desc">${desc(t.desc)}</span><span class="t-meta">${meta} • ${fmtDate(new Date(t.date))}</span></div></div>
+            <div class="transaction-right"><span class="transaction-amount ${kind}">${sign}${money(t.amount)}</span><div class="row-actions">
+            <button class="btn-edit" onclick="openTransactionForm(${t.id})" aria-label="Modifica">✏️</button><button class="btn-danger" onclick="deleteTransaction(${t.id})">Elimina</button></div></div></div>`;
+    }).join('') || '<p class="empty">Nessun movimento.</p>')
+    + (all.length > visibleCount ? `<button class="btn-secondary" onclick="showMore()">Mostra altre (${all.length - visibleCount})</button>` : '');
+}
+const groupOf = r => r.type === 'Giroconto' ? '🔄 Giroconti Ricorrenti' : (r.category || 'Altro');
+function toggleSection(el) {
+    const open = el.parentElement.classList.toggle('open');
+    open ? openSections.add(el.dataset.group) : openSections.delete(el.dataset.group);
+}
+function renderRecurring() {
+    const due = dueItems().length, badge = $('recurring-badge');
+    badge.style.display = due ? 'inline-block' : 'none'; badge.textContent = `${due} DA FARE`;
+    const groups = {};
+    [...data.recurring].sort((a, b) => a.nextDate.localeCompare(b.nextDate)).forEach(r => (groups[groupOf(r)] ||= []).push(r));
+    $('recurring-list').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="recurring-category-section ${openSections.has(g) ? 'open' : ''}">
+        <div class="recurring-category-header" data-group="${esc(g)}" onclick="toggleSection(this)"><span>📂 ${esc(g)} (${items.length})${items.some(r => r.nextDate <= localDate()) ? ' ⏰' : ''}</span><span class="toggle-icon">►</span></div>
+        <div class="recurring-category-body">${items.map(r => `<div class="recurring-compact-item" id="recurring-item-${r.id}"><div class="recurring-compact-info">
+            <span class="recurring-compact-title">${esc(r.desc)}</span><span class="recurring-compact-meta">🔄 ${esc(r.frequency)} • Scad. <strong style="color:${r.nextDate <= localDate() ? 'var(--warning)' : 'inherit'}">${fmtDate(fromYMD(r.nextDate))}</strong> • ${esc(r.type === 'Giroconto' ? `${r.fromAccount} ➡️ ${r.toAccount}` : r.accountName)}</span></div>
+            <div class="recurring-compact-right"><span class="recurring-compact-amount ${r.amount > 0 ? '' : 'variable'}">${r.amount > 0 ? money(r.amount) : 'Variabile'}</span><div class="recurring-compact-actions">
+            <button class="btn-secondary" onclick="executeRecurringAction(${r.id})">▶️ Applica</button><button class="btn-edit" onclick="openRecurringForm(${r.id})">✏️</button><button class="btn-danger" onclick="deleteRecurringItem(${r.id})">🗑️</button></div></div></div>`).join('')}</div></div>`).join('')
+        || '<p class="empty">Nessun promemoria ricorrente.</p>';
+}
+function renderDashboard() {
+    const now = new Date(), s = monthTotals(now.getFullYear(), now.getMonth()), f = forecast(now), flow = round2(s.income - s.expense);
+    $('net-worth').textContent = money(total()); $('monthly-income').textContent = money(s.income);
+    $('monthly-expense').textContent = money(s.expense); $('monthly-flow').textContent = money(flow);
+    $('end-month-prediction-text').innerHTML = `Spese variabili: circa ${money(f.daily)}/giorno. Spesa stimata a fine mese <strong>${money(f.expense)}</strong> (incluse ricorrenti in arrivo: ${money(f.upcoming)}), flusso netto previsto <strong style="color:${f.balance >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(f.balance)}</strong>.${f.unknown ? ` Non incluse ${f.unknown} scadenze a importo variabile.` : ''}`;
+    const rate = s.income > 0 ? flow / s.income * 100 : 0;
+    $('advice-text').textContent = !s.income && !s.expense ? 'Nessuna transazione questo mese.' : flow < 0 ? '⚠️ Uscite superiori alle entrate!' : rate >= 20 ? `🌟 Risparmiato il ${rate.toFixed(1)}% questo mese.` : 'Gestione stabile.';
+    $('budget-alerts-container').innerHTML = data.categories.Uscita.map(c => {
+        const spent = s.byCategory[c.name] || 0, pct = c.limit > 0 ? spent / c.limit * 100 : 0;
+        return `<div class="budget-item"><div class="budget-info"><span><strong>${esc(c.emoji)} ${esc(c.name)}</strong></span><span>${money(spent)} / ${money(c.limit)}</span></div>
+            <div class="progress-bar-container"><div class="progress-bar" style="width:${Math.min(pct, 100)}%;background:${pct >= 100 ? 'var(--danger)' : pct >= 80 ? 'var(--warning)' : 'var(--success)'}"></div></div></div>`;
+    }).join('');
+}
+function renderManagers() {
+    $('category-list-manager').innerHTML = ['Uscita', 'Entrata'].flatMap(type => data.categories[type].map(c => `<div class="category-card-item"><div class="category-name-area"><span>${esc(c.emoji)} ${esc(c.name)}</span>
+        <span class="cat-sub">${type === 'Uscita' ? `Budget: ${money(c.limit)}${c.fixed ? ' • fissa' : ''}` : 'Entrata'}</span></div><div class="category-actions" data-type="${type}" data-name="${esc(c.name)}">
+        <button class="btn-edit" onclick="openCategoryForm(this.parentElement.dataset.type, this.parentElement.dataset.name)">Modifica</button>
+        <button class="btn-danger" onclick="deleteCategory(this.parentElement.dataset.type, this.parentElement.dataset.name)">Elimina</button></div></div>`)).join('');
+    $('account-list').innerHTML = data.accounts.map((a, i) => `<div class="account-card-item" data-name="${esc(a.name)}"><div class="account-header-row">
+        <div class="account-name-area" onclick="setMainAccount(this.closest('[data-name]').dataset.name)" title="Imposta come principale"><span>${esc(a.name)}</span><span class="${a.isMain ? 'main-badge' : 'normal-badge'}">⭐</span></div>
+        <div class="account-balance-area">${money(a.balance)}</div></div><div class="account-actions-row"><div class="account-move-group">
+        <button class="btn-move" onclick="moveAccount(${i},-1)" ${i ? '' : 'disabled'}>▲</button><button class="btn-move" onclick="moveAccount(${i},1)" ${i < data.accounts.length - 1 ? '' : 'disabled'}>▼</button></div>
+        <div class="account-mgmt-group"><button class="btn-edit" onclick="editAccount(this.closest('[data-name]').dataset.name)">Modifica</button><button class="btn-danger" onclick="deleteAccount(this.closest('[data-name]').dataset.name)">Elimina</button></div></div></div>`).join('') || '<p class="empty">Nessun conto.</p>';
+}
+function renderBackupNotice() {
+    const last = Number(localStorage.getItem(KEY_BACKUP));
+    const days = Math.floor((Date.now() - last) / 86400000);
+    const due = data.transactions.length > 0 && (!last || days >= BACKUP_DAYS);
+    $('backup-notice').style.display = due ? 'block' : 'none';
+    $('backup-notice-text').textContent = last ? `Ultimo backup ${days} giorni fa.` : 'Non risulta ancora nessun backup.';
+}
+function renderApp() {
+    renderBackupNotice();
+    ['eye-btn', 'eye-accounts-btn', 'eye-trans-btn'].forEach(i => $(i).textContent = hideAccounts ? '🙈' : '👁️');
+    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); updateSavingsPlanUI(); renderAnalytics();
+}
 
-        function applyAppUpdate() {
-            if (globalReg && globalReg.waiting) globalReg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            window.location.reload();
-        }
+/* ---------- Backup ---------- */
+function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exportBackupJSON() {
+    download(`smart_budget_backup_${localDate()}.json`, JSON.stringify({ ...data, savingsSettings, version: APP_VERSION }, null, 2), 'application/json');
+    localStorage.setItem(KEY_BACKUP, String(Date.now()));
+    renderBackupNotice(); showToast('Backup scaricato!');
+}
+function buildCSV() {
+    const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const rows = [['Data', 'Tipo', 'Conto', 'Categoria', 'Importo', 'Descrizione'], ...data.transactions.map(t => [
+        fmtDate(new Date(t.date)), t.type, t.type === 'Giroconto' ? `${t.fromAccount} -> ${t.toAccount}` : t.accountName,
+        t.category || 'Giroconto', t.amount.toFixed(2).replace('.', ','), t.desc])];
+    return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
+}
+function exportTransactionsCSV() { download(`smartbudget_report_${localDate()}.csv`, buildCSV(), 'text/csv;charset=utf-8'); showToast('Report CSV esportato!'); }
+function restoreBackup(text) {
+    const parsed = JSON.parse(text);
+    data = normalize(parsed);
+    if (parsed.savingsSettings) {
+        const p = parsed.savingsSettings;
+        savingsSettings = { salary: Number(p.salary) || 0, rule: String(p.rule || '50-30-20'), target: Number(p.target) || 0, months: Number(p.months) || 12 };
+    }
+    simTouched = false; fillPlanForm(); saveData();
+}
+async function importBackupJSON(event) {
+    const file = event.target.files[0]; event.target.value = '';
+    if (!file || !confirm('Ripristinare il backup? I dati attuali verranno sostituiti.')) return;
+    try { restoreBackup(await file.text()); showToast('Backup ripristinato!'); }
+    catch { showToast('File di backup non valido!'); }
+}
 
-        function forceAppUpdate() {
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister()));
-            }
-            if ('caches' in window) {
-                caches.keys().then(names => names.forEach(n => caches.delete(n)));
-            }
-            showToast("Versione v1.7 ricaricata! Riavvio in corso...");
-            setTimeout(() => window.location.reload(true), 1000);
-        }
-
-        let data = JSON.parse(localStorage.getItem('smart_budget_data_autosync')) || {
-            categories: {
-                Uscita: [
-                    { name: "Casa / Affitto", limit: 600.00, emoji: "🏠" },
-                    { name: "Spesa Alimentare", limit: 350.00, emoji: "🛒" },
-                    { name: "Bollette & Utenze", limit: 150.00, emoji: "⚡" },
-                    { name: "Trasporti / Auto", limit: 150.00, emoji: "🚗" },
-                    { name: "Svago & Ristoranti", limit: 120.00, emoji: "🍕" },
-                    { name: "Salute & Sport", limit: 80.00, emoji: "💊" }
-                ],
-                Entrata: [
-                    { name: "Stipendio", limit: 0.00, emoji: "💰" },
-                    { name: "Investimenti / Extra", limit: 0.00, emoji: "📈" }
-                ]
-            },
-            transactions: [],
-            accounts: [
-                { name: "Conto Corrente", balance: 0.00, isMain: true }
-            ],
-            recurring: [],
-            jars: [
-                { id: 1, name: "Fondo Emergenza", target: 3000.00, current: 800.00, history: [{ date: new Date().toISOString().slice(0,7), amount: 800.00 }] },
-                { id: 2, name: "Vacanza Estiva", target: 1200.00, current: 350.00, history: [{ date: new Date().toISOString().slice(0,7), amount: 350.00 }] }
-            ]
-        };
-
-        let savingsSettings = JSON.parse(localStorage.getItem('smart_budget_savings_settings')) || {
-            salary: 1800.00,
-            rule: '50-30-20',
-            target: 6000.00,
-            months: 12
-        };
-
-        let userSecurityPin = localStorage.getItem('smart_budget_security_pin') || null;
-        let hideAccounts = JSON.parse(localStorage.getItem('smart_budget_hide_acc')) || false;
-        let currentTheme = localStorage.getItem('smart_budget_theme') || 'dark';
-        document.body.setAttribute('data-theme', currentTheme);
-        document.getElementById('theme-toggle-icon').textContent = currentTheme === 'dark' ? '☀️' : '🌙';
-
-        let pieChartInstance = null;
-        let barChartInstance = null;
-        let jarsTrendChartInstance = null;
-
-        function checkAppSecurityLock() {
-            if (userSecurityPin) {
-                document.getElementById('app-lock-screen').style.display = 'flex';
-                clearPinFields();
-                setTimeout(() => document.getElementById('p1').focus(), 300);
-            } else {
-                document.getElementById('app-lock-screen').style.display = 'none';
-                if (pendingNotificationItemId) {
-                    const idToOpen = pendingNotificationItemId;
-                    pendingNotificationItemId = null;
-                    localStorage.removeItem('smart_budget_pending_notif');
-                    setTimeout(() => openRecurringByNotification(idToOpen), 300);
-                }
-            }
-            checkRecurringNotifications();
-        }
-
-        function requestNotificationPermission() {
-            if (!("Notification" in window)) {
-                showToast("Il tuo browser non supporta le notifiche.");
-                return;
-            }
-            Notification.requestPermission().then(permission => {
-                if (permission === "granted") {
-                    showToast("Notifiche push attivate! 🔔");
-                    if (globalReg && globalReg.showNotification) {
-                        globalReg.showNotification("SmartBudget", { body: "Le notifiche per le tue scadenze ricorrenti sono attive!" });
-                    } else {
-                        new Notification("SmartBudget", { body: "Le notifiche per le tue scadenze ricorrenti sono attive!" });
-                    }
-                } else {
-                    showToast("Permesso notifiche negato.");
-                }
-            });
-        }
-
-        function checkRecurringNotifications() {
-            if (!("Notification" in window) || Notification.permission !== "granted") return;
-            const todayStr = new Date().toISOString().slice(0, 10);
-            if (data.recurring && data.recurring.length > 0) {
-                data.recurring.forEach(r => {
-                    if (r.nextDate === todayStr) {
-                        if (globalReg && globalReg.showNotification) {
-                            globalReg.showNotification("SmartBudget - Promemoria Scadenza", {
-                                body: `Oggi scade l'operazione ricorrente: "${r.desc}"`,
-                                tag: `rec-${r.id}`,
-                                data: { id: r.id }
-                            });
-                        }
-                    }
-                });
-            }
-        }
-
-        function lockAppNow() {
-            if (!userSecurityPin) {
-                showToast("Imposta prima un PIN dal menu laterale!");
-                return;
-            }
-            closeSidebar();
-            document.getElementById('app-lock-screen').style.display = 'flex';
-            clearPinFields();
-            setTimeout(() => document.getElementById('p1').focus(), 300);
-        }
-
-        function configureSecurityPIN() {
-            closeSidebar();
-            openCustomPrompt("Imposta PIN di sicurezza (4 cifre)", "Inserisci le 4 cifre del PIN (lascia vuoto per disattivare):", (val) => {
-                if (val === "") {
-                    localStorage.removeItem('smart_budget_security_pin');
-                    userSecurityPin = null;
-                    showToast("Protezione disattivata.");
-                } else if (val.length === 4 && !isNaN(val)) {
-                    localStorage.setItem('smart_budget_security_pin', val);
-                    userSecurityPin = val;
-                    showToast("PIN salvato con successo!");
-                } else {
-                    showToast("Inserisci esattamente 4 cifre!");
-                }
-            }, true);
-        }
-
-        function focusNextPin(elem, nextId) {
-            if (elem.value.length === 1 && nextId) document.getElementById(nextId).focus();
-        }
-
-        function clearPinFields() {
-            ['p1', 'p2', 'p3', 'p4'].forEach(id => {
-                let input = document.getElementById(id);
-                if (input) input.value = '';
-            });
-        }
-
-        function checkEnteredPin() {
-            let p1 = document.getElementById('p1').value;
-            let p2 = document.getElementById('p2').value;
-            let p3 = document.getElementById('p3').value;
-            let p4 = document.getElementById('p4').value;
-            if ((p1 + p2 + p3 + p4) === userSecurityPin) {
-                document.getElementById('app-lock-screen').style.display = 'none';
-                clearPinFields();
-                
-                setTimeout(() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }, 100);
-
-                if (pendingNotificationItemId) {
-                    const idToOpen = pendingNotificationItemId;
-                    pendingNotificationItemId = null;
-                    localStorage.removeItem('smart_budget_pending_notif');
-                    setTimeout(() => {
-                        openRecurringByNotification(idToOpen);
-                    }, 350);
-                }
-            } else {
-                showToast("PIN non corretto!");
-                clearPinFields();
-                document.getElementById('p1').focus();
-            }
-        }
-
-        if (data.accounts.length > 0 && !data.accounts.some(acc => acc.isMain)) data.accounts[0].isMain = true;
-
-        function saveData() {
-            localStorage.setItem('smart_budget_data_autosync', JSON.stringify(data));
-            renderApp();
-        }
-
-        function toggleTheme() {
-            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            document.body.setAttribute('data-theme', currentTheme);
-            document.getElementById('theme-toggle-icon').textContent = currentTheme === 'dark' ? '☀️' : '🌙';
-            localStorage.setItem('smart_budget_theme', currentTheme);
-            renderAnalytics();
-        }
-
-        function exportBackupJSON() {
-            const dataStr = JSON.stringify(data, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `smart_budget_backup_${new Date().toISOString().slice(0,10)}.json`;
-            document.body.appendChild(link);
-            link.click();
-            setTimeout(() => { document.body.removeChild(link); URL.revokeObjectURL(url); }, 100);
-            showToast("Backup scaricato con successo!");
-        }
-
-        function exportTransactionsCSV() {
-            let csvContent = "data:text/csv;charset=utf-8,Data,Tipo,Conto,Categoria,Importo,Descrizione\n";
-            data.transactions.forEach(t => {
-                let d = new Date(t.date).toLocaleDateString();
-                let acc = t.type === 'Giroconto' ? `${t.fromAccount} -> ${t.toAccount}` : t.accountName;
-                let cat = t.category || 'Giroconto';
-                csvContent += `"${d}","${t.type}","${acc}","${cat}","${Number(t.amount).toFixed(2)}","${t.desc}"\n`;
-            });
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `smartbudget_report_${new Date().toISOString().slice(0,10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            showToast("Report CSV esportato!");
-        }
-
-        function importBackupJSON(event) {
-            const fileReader = new FileReader();
-            fileReader.onload = function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if(parsed.accounts && parsed.transactions) {
-                        data = parsed;
-                        saveData();
-                        showToast("Backup ripristinato con successo!");
-                    } else {
-                        showToast("File di backup non valido!");
-                    }
-                } catch(err) {
-                    showToast("Errore nella lettura del file!");
-                }
-            };
-            fileReader.readAsText(event.target.files[0]);
-        }
-
-        function toggleEditSavingsPlan() {
-            const form = document.getElementById('savings-plan-edit-form');
-            const btn = document.getElementById('btn-toggle-edit-plan');
-            if (form.style.display === 'none') {
-                form.style.display = 'block';
-                btn.textContent = '✕ Chiudi';
-            } else {
-                form.style.display = 'none';
-                btn.textContent = '✏️ Configura';
-            }
-        }
-
-        function saveSavingsPlanSettings() {
-            savingsSettings.salary = parseFloat(parseFloat(document.getElementById('savings-salary').value || 0).toFixed(2));
-            savingsSettings.rule = document.getElementById('savings-rule').value;
-            savingsSettings.target = parseFloat(parseFloat(document.getElementById('goal-target').value || 0).toFixed(2));
-            savingsSettings.months = parseFloat(document.getElementById('goal-months').value) || 1;
-            localStorage.setItem('smart_budget_savings_settings', JSON.stringify(savingsSettings));
-            updateSavingsPlanUI();
-        }
-
-        function updateSavingsPlanUI() {
-            const salary = parseFloat(savingsSettings.salary) || 0;
-            const rule = savingsSettings.rule || '50-30-20';
-            let needs = 0, wants = 0, savingsPerMonth = 0;
-            
-            if (rule === '50-30-20') { needs = salary * 0.50; wants = salary * 0.30; savingsPerMonth = salary * 0.20; }
-            else if (rule === '60-20-10-10') { needs = salary * 0.60; wants = salary * 0.20; savingsPerMonth = salary * 0.20; }
-            else if (rule === 'custom-20') { savingsPerMonth = salary * 0.20; needs = salary * 0.55; wants = salary * 0.25; }
-            else if (rule === 'custom-30') { savingsPerMonth = salary * 0.30; needs = salary * 0.50; wants = salary * 0.20; }
-
-            document.getElementById('plan-needs').textContent = `€ ${needs.toFixed(2)}`;
-            document.getElementById('plan-wants').textContent = `€ ${wants.toFixed(2)}`;
-            document.getElementById('plan-savings').textContent = `€ ${savingsPerMonth.toFixed(2)}`;
-
-            let totalSavedActual = 0;
-            if (data && Array.isArray(data.accounts)) {
-                totalSavedActual = data.accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
-            }
-            if (totalSavedActual < 0) totalSavedActual = 0;
-            totalSavedActual = parseFloat(totalSavedActual.toFixed(2));
-
-            const target = parseFloat(savingsSettings.target) || 1;
-            const percentage = target > 0 ? (totalSavedActual / target) * 100 : 0;
-
-            document.getElementById('goal-current-saved').textContent = hideAccounts ? "€ ••••••" : `€ ${totalSavedActual.toFixed(2)}`;
-            document.getElementById('goal-target-label').textContent = `€ ${target.toFixed(2)}`;
-            document.getElementById('goal-percentage-label').textContent = `${percentage.toFixed(1)}%`;
-            document.getElementById('goal-progress-bar').style.width = `${Math.min(percentage, 100)}%`;
-
-            const slider = document.getElementById('sim-range-input');
-            let activeSimSaving = savingsPerMonth;
-            if (slider && slider.value > 0 && slider.value != 360) {
-                activeSimSaving = parseFloat(slider.value) || savingsPerMonth;
-            } else if (slider && savingsPerMonth > 0) {
-                slider.value = Math.round(savingsPerMonth);
-            }
-
-            document.getElementById('proj-6m').textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (activeSimSaving * 6)).toFixed(2)}`;
-            document.getElementById('proj-1y').textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (activeSimSaving * 12)).toFixed(2)}`;
-            document.getElementById('proj-3y').textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (activeSimSaving * 36)).toFixed(2)}`;
-
-            updateSavingsSimulation();
-            renderJars();
-        }
-
-        function updateSavingsSimulation() {
-            const sliderEl = document.getElementById('sim-range-input');
-            const simVal = sliderEl ? (parseFloat(sliderEl.value) || 0) : 0;
-            const simValEl = document.getElementById('sim-savings-val');
-            if (simValEl) simValEl.textContent = `€ ${simVal.toFixed(2)} / mese`;
-
-            let totalSavedActual = 0;
-            if (data && Array.isArray(data.accounts)) {
-                totalSavedActual = data.accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
-            }
-            if (totalSavedActual < 0) totalSavedActual = 0;
-            
-            const target = parseFloat(savingsSettings.target) || 0;
-            const remaining = parseFloat((target - totalSavedActual).toFixed(2));
-            const resultTextEl = document.getElementById('sim-result-text');
-            if (!resultTextEl) return;
-
-            if (simVal <= 0) {
-                resultTextEl.innerHTML = `⚠️ Seleziona un accantonamento maggiore di zero.`;
-            } else if (remaining <= 0) {
-                resultTextEl.innerHTML = `🎉 <strong>Obiettivo centrato! Il capitale cresce in autonomia.</strong>`;
-            } else {
-                const monthsNeeded = Math.ceil(remaining / simVal);
-                const years = Math.floor(monthsNeeded / 12);
-                const months = monthsNeeded % 12;
-                let timeString = years > 0 ? `circa <strong>${years} anni</strong>${months > 0 ? ` e <strong>${months} mesi</strong>` : ''}` : `circa <strong>${monthsNeeded} mesi</strong>`;
-                let remainingDisplay = hideAccounts ? "€ ••••••" : `€ ${remaining.toFixed(2)}`;
-                resultTextEl.innerHTML = `Continuando così, colmerai i restanti <strong>${remainingDisplay}</strong> in ${timeString}.`;
-            }
-
-            let proj6mEl = document.getElementById('proj-6m');
-            let proj1yEl = document.getElementById('proj-1y');
-            let proj3yEl = document.getElementById('proj-3y');
-            if (proj6mEl) {
-                proj6mEl.textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (simVal * 6)).toFixed(2)}`;
-                proj1yEl.textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (simVal * 12)).toFixed(2)}`;
-                proj3yEl.textContent = hideAccounts ? "€ ••••••" : `€ ${(totalSavedActual + (simVal * 36)).toFixed(2)}`;
-            }
-        }
-
-        function renderJars() {
-            const container = document.getElementById('jars-container');
-            if (!container) return;
-            if (!data.jars) data.jars = [];
-            
-            if (data.jars.length === 0) {
-                container.innerHTML = '<p style="color:var(--text-light); font-size:0.75rem; text-align:center;">Nessun barattolo attivo.</p>';
-                if (jarsTrendChartInstance) jarsTrendChartInstance.destroy();
-                return;
-            }
-
-            container.innerHTML = '';
-            data.jars.forEach(jar => {
-                jar.current = parseFloat(jar.current.toFixed(2));
-                let pct = jar.target > 0 ? (jar.current / jar.target) * 100 : 0;
-                let displayCurrent = `€ ${jar.current.toFixed(2)}`;
-                container.innerHTML += `
-                    <div style="background:var(--input-bg); border:1px solid var(--card-border); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:8px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <span style="font-weight:700; font-size:0.85rem;">🏺 ${jar.name}</span>
-                            <div style="display:flex; gap:4px;">
-                                <button class="btn-edit" onclick="depositToJar(${jar.id})" style="padding:2px 6px!important; font-size:0.65rem!important;">+ Versa</button>
-                                <button class="btn-danger" onclick="deleteJar(${jar.id})" style="padding:2px 6px!important; font-size:0.65rem!important;">✕</button>
-                            </div>
-                        </div>
-                        <div class="savings-progress-track" style="margin:4px 0;">
-                            <div class="savings-progress-fill" style="width: ${Math.min(pct, 100)}%;"></div>
-                        </div>
-                        <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-light);">
-                            <span>Accantonato: <strong>${displayCurrent}</strong></span>
-                            <span>Target: <strong>€ ${jar.target.toFixed(2)}</strong> (${pct.toFixed(0)}%)</span>
-                        </div>
-                    </div>
-                `;
-            });
-            renderJarsChart();
-        }
-
-        function renderJarsChart() {
-            const ctx = document.getElementById('jarsTrendChart');
-            if (!ctx) return;
-            if (jarsTrendChartInstance) jarsTrendChartInstance.destroy();
-
-            let labels = [];
-            let datasets = [];
-            const colors = ['#6366f1', '#10b981', '#f59e0b', '#3b82f6', '#c084fc', '#ef4444'];
-
-            let monthSet = new Set();
-            data.jars.forEach(jar => {
-                if (!jar.history) jar.history = [{ date: new Date().toISOString().slice(0,7), amount: jar.current }];
-                jar.history.forEach(h => monthSet.add(h.date));
-            });
-            labels = Array.from(monthSet).sort();
-
-            data.jars.forEach((jar, index) => {
-                let color = colors[index % colors.length];
-                let points = labels.map(m => {
-                    let found = jar.history.find(h => h.date === m);
-                    return found ? parseFloat(found.amount.toFixed(2)) : null;
-                });
-                datasets.push({
-                    label: jar.name,
-                    data: points,
-                    borderColor: color,
-                    backgroundColor: color,
-                    tension: 0.2,
-                    fill: false
-                });
-            });
-
-            const isDark = currentTheme === 'dark';
-            const textColor = isDark ? '#f8fafc' : '#0f172a';
-            const gridColor = isDark ? '#1e293b' : '#e2e8f0';
-
-            jarsTrendChartInstance = new Chart(ctx.getContext('2d'), {
-                type: 'line',
-                data: { labels: labels.length > 0 ? labels : [new Date().toISOString().slice(0,7)], datasets: datasets.length > 0 ? datasets : [{ label: 'Nessun dato', data: [0] }] },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: {
-                        x: { ticks: { color: textColor, font: { size: 9 } }, grid: { display: false } },
-                        y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } }
-                    },
-                    plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 8, font: { size: 9 } } } }
-                }
-            });
-        }
-
-        function depositToJar(id) {
-            let jar = data.jars.find(j => Number(j.id) === Number(id));
-            if (!jar) return;
-            openCustomPrompt(`Versa in "${jar.name}"`, "Inserisci l'importo da versare (€):", (val) => {
-                let amount = parseFloat(parseFloat(val).toFixed(2));
-                if (isNaN(amount) || amount <= 0) { showToast("Importo non valido!"); return; }
-                jar.current = parseFloat((jar.current + amount).toFixed(2));
-                if (!jar.history) jar.history = [];
-                let currentMonth = new Date().toISOString().slice(0,7);
-                let historyEntry = jar.history.find(h => h.date === currentMonth);
-                if (historyEntry) historyEntry.amount = jar.current;
-                else jar.history.push({ date: currentMonth, amount: jar.current });
-
-                saveData();
-                showToast(`Versati € ${amount.toFixed(2)} in ${jar.name}!`);
-            }, false, "50.00");
-        }
-
-        function deleteJar(id) {
-            data.jars = data.jars.filter(j => Number(j.id) !== Number(id));
-            saveData();
-            showToast("Barattolo eliminato.");
-        }
-
-        function toggleAccountsVisibility() {
-            hideAccounts = !hideAccounts;
-            localStorage.setItem('smart_budget_hide_acc', JSON.stringify(hideAccounts));
-            renderApp();
-        }
-
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('active');
-            document.getElementById('sidebar-overlay').classList.toggle('active');
-        }
-
-        function closeSidebar() {
-            document.getElementById('sidebar').classList.remove('active');
-            document.getElementById('sidebar-overlay').classList.remove('active');
-        }
-
-        function switchTab(tabId, btnElement, fromSidebar = false) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            const targetTab = document.getElementById('tab-' + tabId);
-            if (targetTab) targetTab.classList.add('active');
-            if (btnElement) btnElement.classList.add('active');
-            
-            if (fromSidebar) closeSidebar();
-            
-            if (tabId === 'analytics') renderAnalytics();
-            else if (tabId === 'savings') updateSavingsPlanUI();
-        }
-
-        function initAnalyticsSelectors() {
-            const yearSelect = document.getElementById('analytics-year');
-            const monthSelect = document.getElementById('analytics-month');
-            if (yearSelect.options.length === 0) {
-                const now = new Date();
-                const currentYear = now.getFullYear();
-                for (let y = currentYear - 3; y <= currentYear + 2; y++) {
-                    let opt = document.createElement('option');
-                    opt.value = y; opt.textContent = y;
-                    if (y === currentYear) opt.selected = true;
-                    yearSelect.appendChild(opt);
-                }
-                monthSelect.value = now.getMonth();
-            }
-            updateTagSelectOptions();
-        }
-
-        function updateTagSelectOptions() {
-            const tagSelect = document.getElementById('analytics-tag-select');
-            if (!tagSelect) return;
-            let tagsSet = new Set();
-            data.transactions.forEach(t => {
-                let matches = t.desc.match(/#\w+/g);
-                if (matches) matches.forEach(tag => tagsSet.add(tag));
-            });
-            let currentVal = tagSelect.value;
-            tagSelect.innerHTML = '<option value="">Seleziona un #tag...</option>';
-            tagsSet.forEach(tag => {
-                tagSelect.innerHTML += `<option value="${tag}" ${tag === currentVal ? 'selected' : ''}>${tag}</option>`;
-            });
-        }
-
-        function renderTagAnalytics() {
-            const selectedTag = document.getElementById('analytics-tag-select').value;
-            const resultBox = document.getElementById('tag-analytics-result');
-            if (!selectedTag) {
-                resultBox.innerHTML = "Seleziona un hashtag per vedere il totale speso e i dettagli delle transazioni associate.";
-                return;
-            }
-            let total = 0;
-            let count = 0;
-            data.transactions.forEach(t => {
-                if (t.desc.toLowerCase().includes(selectedTag.toLowerCase())) {
-                    total += t.amount;
-                    count++;
-                }
-            });
-            resultBox.innerHTML = `🏷️ Per l'hashtag <strong>${selectedTag}</strong> risultano <strong>${count} transazioni</strong> per un totale di <strong style="color:var(--primary);">€ ${total.toFixed(2)}</strong>.`;
-        }
-
-        function editCategory(type, name) {
-            let cat = data.categories[type].find(c => c.name === name);
-            if (!cat) return;
-            openCustomPrompt(`Modifica Categoria`, `Nuovo limite mensile per "${name}" (€):`, (val) => {
-                let newLimit = parseFloat(parseFloat(val).toFixed(2));
-                if (isNaN(newLimit) || newLimit < 0) { showToast("Importo non valido!"); return; }
-                cat.limit = newLimit;
-                saveData();
-                showToast("Categoria aggiornata!");
-            }, false, cat.limit.toFixed(2));
-        }
-
-        function deleteCategory(type, name) {
-            if(data.categories[type]) {
-                data.categories[type] = data.categories[type].filter(c => c.name !== name);
-                saveData();
-                showToast("Categoria eliminata.");
-            }
-        }
-
-        function updateAccountSelect() {
-            const filterAcc = document.getElementById('filter-account');
-            if (filterAcc) filterAcc.innerHTML = '<option value="ALL">Tutti i Conti</option>';
-            data.accounts.forEach(acc => {
-                if (filterAcc) filterAcc.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-            });
-        }
-
-        function setMainAccount(name) {
-            data.accounts.forEach(acc => acc.isMain = (acc.name === name));
-            saveData();
-            showToast(`Conto principale impostato: ${name}`);
-        }
-
-        function moveAccount(index, direction) {
-            const newIndex = index + direction;
-            if (newIndex < 0 || newIndex >= data.accounts.length) return;
-            const temp = data.accounts[index]; data.accounts[index] = data.accounts[newIndex]; data.accounts[newIndex] = temp;
-            saveData();
-        }
-
-        function editAccount(name) {
-            let account = data.accounts.find(acc => acc.name === name);
-            if(account) {
-                switchTab('patrimony', document.querySelector('.sidebar-nav button:nth-child(3)'), false);
-                closeSidebar();
-                
-                document.getElementById('acc-original-name').value = account.name;
-                document.getElementById('acc-name').value = account.name;
-                document.getElementById('acc-balance').value = account.balance.toFixed(2);
-                document.getElementById('account-form-title').textContent = `Modifica Conto: ${account.name}`;
-                document.getElementById('account-submit-btn').textContent = "Aggiorna Conto";
-                document.getElementById('account-cancel-btn').style.display = "inline-block";
-                
-                const formCard = document.getElementById('account-form-card');
-                if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                setTimeout(() => document.getElementById('acc-name').focus(), 250);
-            }
-        }
-
-        function cancelEditAccount() {
-            document.getElementById('account-form').reset();
-            document.getElementById('acc-original-name').value = "";
-            document.getElementById('account-form-title').textContent = "Aggiungi / Crea Conto";
-            document.getElementById('account-submit-btn').textContent = "Salva Conto";
-            document.getElementById('account-cancel-btn').style.display = "none";
-        }
-
-        document.getElementById('account-form').addEventListener('submit', function(e) {
-            e.preventDefault();
-            const originalName = document.getElementById('acc-original-name').value.trim();
-            const name = document.getElementById('acc-name').value.trim();
-            const balance = parseFloat(parseFloat(document.getElementById('acc-balance').value).toFixed(2));
-            
-            if (originalName) {
-                let existing = data.accounts.find(acc => acc.name === originalName);
-                if (existing) {
-                    existing.name = name;
-                    existing.balance = balance;
-                    data.transactions.forEach(t => {
-                        if (t.accountName === originalName) t.accountName = name;
-                        if (t.fromAccount === originalName) t.fromAccount = name;
-                        if (t.toAccount === originalName) t.toAccount = name;
-                    });
-                    if (data.recurring) {
-                        data.recurring.forEach(r => {
-                            if (r.accountName === originalName) r.accountName = name;
-                            if (r.fromAccount === originalName) r.fromAccount = name;
-                            if (r.toAccount === originalName) r.toAccount = name;
-                        });
-                    }
-                }
-            } else {
-                let existing = data.accounts.find(acc => acc.name.toLowerCase() === name.toLowerCase());
-                if (existing) existing.balance = balance;
-                else data.accounts.push({ name, balance, isMain: data.accounts.length === 0 });
-            }
-            
-            saveData();
-            cancelEditAccount();
-            showToast("Conto salvato con successo!");
+/* ---------- Service worker ---------- */
+let swReg = null, updateRequested = false;
+function applyAppUpdate() {
+    updateRequested = true;
+    if (swReg?.waiting) swReg.waiting.postMessage({ type: 'SKIP_WAITING' }); else location.reload();
+}
+async function forceAppUpdate() {
+    if (!navigator.onLine) return showToast('Sei offline: riprova con la connessione.');
+    if ('serviceWorker' in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => r.unregister()));
+    if ('caches' in window) await Promise.all((await caches.keys()).filter(k => k.startsWith('smartbudget')).map(k => caches.delete(k)));
+    location.reload();
+}
+function initServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    const banner = () => $('update-banner').classList.add('show');
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (updateRequested) location.reload(); });
+    navigator.serviceWorker.addEventListener('message', e => {
+        if (e.data?.type === 'OPEN_RECURRING') { localStorage.setItem('smart_budget_pending_notif', e.data.id); openPending(); }
+    });
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+        swReg = reg;
+        if (reg.waiting && navigator.serviceWorker.controller) banner();
+        reg.addEventListener('updatefound', () => {
+            const w = reg.installing;
+            w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) banner(); });
         });
-
-        function deleteAccount(name) {
-            data.accounts = data.accounts.filter(acc => acc.name !== name);
-            if (data.accounts.length > 0 && !data.accounts.some(a => a.isMain)) data.accounts[0].isMain = true;
-            saveData();
-            showToast("Conto eliminato.");
-        }
-
-        function deleteTransaction(id) {
-            let t = data.transactions.find(item => Number(item.id) === Number(id));
-            if(t) {
-                if (t.type === 'Giroconto') {
-                    let accFrom = data.accounts.find(acc => acc.name === t.fromAccount);
-                    let accTo = data.accounts.find(acc => acc.name === t.toAccount);
-                    if(accFrom) accFrom.balance = parseFloat((accFrom.balance + t.amount).toFixed(2));
-                    if(accTo) accTo.balance = parseFloat((accTo.balance - t.amount).toFixed(2));
-                } else {
-                    let account = data.accounts.find(acc => acc.name === t.accountName);
-                    if(account) { 
-                        if(t.type === 'Entrata') account.balance = parseFloat((account.balance - t.amount).toFixed(2)); 
-                        else account.balance = parseFloat((account.balance + t.amount).toFixed(2)); 
-                    }
-                }
-            }
-            data.transactions = data.transactions.filter(item => Number(item.id) !== Number(id));
-            saveData();
-            showToast("Transazione rimossa.");
-        }
-
-        function deleteRecurringItem(index) {
-            if (index >= 0 && index < data.recurring.length) {
-                data.recurring.splice(index, 1);
-                saveData();
-                showToast("Promemoria eliminato.");
-            }
-        }
-
-        function calculateNextDueDate(currentDateStr, frequency) {
-            let d = new Date(currentDateStr);
-            if (isNaN(d.getTime())) d = new Date();
-            if (frequency === 'Giornaliera') d.setDate(d.getDate() + 1);
-            else if (frequency === 'Settimanale') d.setDate(d.getDate() + 7);
-            else if (frequency === 'Mensile') d.setMonth(d.getMonth() + 1);
-            else if (frequency === 'Trimestrale') d.setMonth(d.getMonth() + 3);
-            else if (frequency === 'Semestrale') d.setMonth(d.getMonth() + 6);
-            else if (frequency === 'Annuale') d.setFullYear(d.getFullYear() + 1);
-            else d.setMonth(d.getMonth() + 1);
-            return d.toISOString().slice(0, 10);
-        }
-
-        function executeRecurringAction(index) {
-            if (index < 0 || index >= data.recurring.length) return;
-            let r = data.recurring[index];
-            let finalAmount = r.amount;
-            if (!finalAmount || finalAmount <= 0) {
-                openCustomPrompt(`Applica Promemoria`, `Inserisci l'importo per "${r.desc}" (€):`, (val) => {
-                    let amt = parseFloat(parseFloat(val).toFixed(2));
-                    if (isNaN(amt) || amt <= 0) { showToast("Importo non valido!"); return; }
-                    completeRecurringExecution(r, amt);
-                }, false, "");
-            } else {
-                completeRecurringExecution(r, parseFloat(finalAmount.toFixed(2)));
-            }
-        }
-
-        function completeRecurringExecution(r, finalAmount) {
-            finalAmount = parseFloat(finalAmount.toFixed(2));
-            let transactionDate = r.nextDate ? new Date(r.nextDate).toISOString() : new Date().toISOString();
-            if(r.type === 'Giroconto') {
-                let accFrom = data.accounts.find(acc => acc.name === r.fromAccount);
-                let accTo = data.accounts.find(acc => acc.name === r.toAccount);
-                if(accFrom && accTo) { 
-                    accFrom.balance = parseFloat((accFrom.balance - finalAmount).toFixed(2)); 
-                    accTo.balance = parseFloat((accTo.balance + finalAmount).toFixed(2)); 
-                }
-                data.transactions.unshift({ id: Date.now(), type: 'Giroconto', fromAccount: r.fromAccount, toAccount: r.toAccount, amount: finalAmount, desc: r.desc, date: transactionDate });
-            } else {
-                let account = data.accounts.find(acc => acc.name === r.accountName);
-                if(account) { 
-                    if(r.type === 'Entrata') account.balance = parseFloat((account.balance + finalAmount).toFixed(2)); 
-                    else account.balance = parseFloat((account.balance - finalAmount).toFixed(2)); 
-                }
-                data.transactions.unshift({ id: Date.now(), type: r.type, accountName: r.accountName, amount: finalAmount, category: r.category, desc: r.desc, date: transactionDate });
-            }
-            r.nextDate = calculateNextDueDate(r.nextDate, r.frequency || 'Mensile');
-            saveData();
-            showToast(`Operazione "${r.desc}" registrata con successo!`);
-        }
-
-        function toggleFabMenu(event) {
-            if (event) event.stopPropagation();
-            document.getElementById('fab-container').classList.toggle('active');
-        }
-
-        function handleBodyClick(event) {
-            const fabContainer = document.getElementById('fab-container');
-            if (fabContainer && fabContainer.classList.contains('active')) {
-                if (!fabContainer.contains(event.target)) {
-                    fabContainer.classList.remove('active');
-                }
-            }
-        }
-
-        function closeQuickModal() {
-            document.getElementById('fab-modal').classList.remove('active');
-            document.getElementById('fab-modal-overlay').classList.remove('active');
-            document.getElementById('fab-container').classList.remove('active');
-        }
-
-        function openCustomPrompt(title, label, callback, isPassword = false, defaultValue = "") {
-            const modal = document.getElementById('fab-modal');
-            const overlay = document.getElementById('fab-modal-overlay');
-            const titleEl = document.getElementById('fab-modal-title');
-            const contentEl = document.getElementById('fab-modal-content');
-            document.getElementById('fab-container').classList.remove('active');
-
-            titleEl.textContent = title;
-            contentEl.innerHTML = `
-                <form id="custom-prompt-form" onsubmit="handleCustomPromptSubmit(event)">
-                    <div class="form-group">
-                        <label>${label}</label>
-                        <input type="${isPassword ? 'password' : 'text'}" id="custom-prompt-input" value="${defaultValue}" autocomplete="off" required>
-                    </div>
-                    <button type="submit">Conferma</button>
-                </form>
-            `;
-
-            modal.classList.add('active');
-            overlay.classList.add('active');
-            setTimeout(() => document.getElementById('custom-prompt-input').focus(), 150);
-
-            window._customPromptCallback = callback;
-        }
-
-        function handleCustomPromptSubmit(e) {
-            e.preventDefault();
-            const val = document.getElementById('custom-prompt-input').value.trim();
-            closeQuickModal();
-            if (window._customPromptCallback) {
-                window._customPromptCallback(val);
-                window._customPromptCallback = null;
-            }
-        }
-
-        function openEditRecurringModal(index) {
-            if (index < 0 || index >= data.recurring.length) return;
-            const r = data.recurring[index];
-
-            const modal = document.getElementById('fab-modal');
-            const overlay = document.getElementById('fab-modal-overlay');
-            const titleEl = document.getElementById('fab-modal-title');
-            const contentEl = document.getElementById('fab-modal-content');
-            document.getElementById('fab-container').classList.remove('active');
-
-            titleEl.textContent = "✏️ Modifica Promemoria";
-            contentEl.innerHTML = `
-                <form id="edit-recurring-form" onsubmit="handleEditRecurringSubmit(event, ${index})">
-                    <div class="form-group">
-                        <label>Tipo</label>
-                        <select id="q-r-type" onchange="onQuickRecurringTypeChange()">
-                            <option value="Uscita" ${r.type === 'Uscita' ? 'selected' : ''}>Uscita Ricorrente</option>
-                            <option value="Entrata" ${r.type === 'Entrata' ? 'selected' : ''}>Entrata Ricorrente</option>
-                            <option value="Giroconto" ${r.type === 'Giroconto' ? 'selected' : ''}>Giroconto Ricorrente 🔄</option>
-                        </select>
-                    </div>
-                    <div id="q-r-standard-fields">
-                        <div class="form-group">
-                            <label>Conto</label>
-                            <select id="q-r-account"></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Categoria</label>
-                            <select id="q-r-category"></select>
-                        </div>
-                    </div>
-                    <div id="q-r-transfer-fields" style="display:none;">
-                        <div class="form-group">
-                            <label>Conto Origine</label>
-                            <select id="q-r-from-account"></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Conto Destinazione</label>
-                            <select id="q-r-to-account"></select>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Frequenza</label>
-                        <select id="q-r-frequency">
-                            <option value="Giornaliera" ${r.frequency === 'Giornaliera' ? 'selected' : ''}>Giornaliera</option>
-                            <option value="Settimanale" ${r.frequency === 'Settimanale' ? 'selected' : ''}>Settimanale</option>
-                            <option value="Mensile" ${(!r.frequency || r.frequency === 'Mensile') ? 'selected' : ''}>Mensile</option>
-                            <option value="Trimestrale" ${r.frequency === 'Trimestrale' ? 'selected' : ''}>Trimestrale</option>
-                            <option value="Semestrale" ${r.frequency === 'Semestrale' ? 'selected' : ''}>Semestrale</option>
-                            <option value="Annuale" ${r.frequency === 'Annuale' ? 'selected' : ''}>Annuale</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Prossima Scadenza</label>
-                        <input type="date" id="q-r-date" value="${r.nextDate || new Date().toISOString().slice(0, 10)}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Importo (€) <span style="font-size:0.62rem; color:var(--text-light);">(Vuoto = variabile)</span></label>
-                        <input type="number" id="q-r-amount" step="0.01" value="${r.amount > 0 ? r.amount.toFixed(2) : ''}" placeholder="0.00">
-                    </div>
-                    <div class="form-group">
-                        <label>Descrizione</label>
-                        <input type="text" id="q-r-desc" value="${r.desc}" required>
-                    </div>
-                    <button type="submit">Salva Modifiche</button>
-                </form>
-            `;
-
-            populateQuickRecurringSelects();
-            onQuickRecurringTypeChange();
-
-            if (r.type === 'Giroconto') {
-                document.getElementById('q-r-from-account').value = r.fromAccount;
-                document.getElementById('q-r-to-account').value = r.toAccount;
-            } else {
-                document.getElementById('q-r-account').value = r.accountName;
-                document.getElementById('q-r-category').value = r.category;
-            }
-
-            modal.classList.add('active');
-            overlay.classList.add('active');
-        }
-
-        function handleEditRecurringSubmit(event, index) {
-            event.preventDefault();
-            if (index < 0 || index >= data.recurring.length) return;
-            const r = data.recurring[index];
-
-            const type = document.getElementById('q-r-type').value;
-            const frequency = document.getElementById('q-r-frequency').value;
-            const nextDate = document.getElementById('q-r-date').value;
-            const amountInput = parseFloat(document.getElementById('q-r-amount').value);
-            const amount = isNaN(amountInput) ? 0 : parseFloat(amountInput.toFixed(2));
-            const desc = document.getElementById('q-r-desc').value.trim();
-
-            if (type === 'Giroconto') {
-                const fromAcc = document.getElementById('q-r-from-account').value;
-                const toAcc = document.getElementById('q-r-to-account').value;
-                if (fromAcc === toAcc) { showToast("Scegli conti differenti!"); return; }
-                r.fromAccount = fromAcc;
-                r.toAccount = toAcc;
-                delete r.accountName;
-                delete r.category;
-            } else {
-                r.accountName = document.getElementById('q-r-account').value;
-                r.category = document.getElementById('q-r-category').value;
-                delete r.fromAccount;
-                delete r.toAccount;
-            }
-
-            r.type = type;
-            r.frequency = frequency;
-            r.nextDate = nextDate;
-            r.amount = amount;
-            r.desc = desc;
-
-            saveData();
-            closeQuickModal();
-            showToast("Promemoria aggiornato!");
-        }
-
-        function openQuickModal(type) {
-            const modal = document.getElementById('fab-modal');
-            const overlay = document.getElementById('fab-modal-overlay');
-            const titleEl = document.getElementById('fab-modal-title');
-            const contentEl = document.getElementById('fab-modal-content');
-            document.getElementById('fab-container').classList.remove('active');
-            contentEl.innerHTML = '';
-
-            if (type === 'transaction') {
-                titleEl.textContent = "💳 Registra Transazione";
-                contentEl.innerHTML = `
-                    <form id="quick-transaction-form" onsubmit="handleQuickSubmit(event, 'transaction')">
-                        <div class="form-group">
-                            <label>Tipo di Operazione</label>
-                            <select id="q-t-type" onchange="onQuickTransactionTypeChange()">
-                                <option value="Uscita">Uscita</option>
-                                <option value="Entrata">Entrata</option>
-                                <option value="Giroconto">Giroconto 🔄</option>
-                            </select>
-                        </div>
-                        <div id="q-standard-fields">
-                            <div class="form-group">
-                                <label>Conto</label>
-                                <select id="q-t-account"></select>
-                            </div>
-                            <div class="form-group">
-                                <label>Categoria</label>
-                                <select id="q-t-category"></select>
-                            </div>
-                        </div>
-                        <div id="q-transfer-fields" style="display: none;">
-                            <div class="form-group">
-                                <label>Conto Origine</label>
-                                <select id="q-t-from"></select>
-                            </div>
-                            <div class="form-group">
-                                <label>Conto Destinazione</label>
-                                <select id="q-t-to"></select>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Importo (€)</label>
-                            <input type="number" id="q-t-amount" step="0.01" placeholder="0.00" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Descrizione & Tag (es. Cena #vacanza)</label>
-                            <input type="text" id="q-t-desc" placeholder="Nota o #etichetta...">
-                        </div>
-                        <button type="submit">Salva Transazione</button>
-                    </form>
-                `;
-                populateQuickTransactionSelects();
-            } else if (type === 'category') {
-                titleEl.textContent = "🏷️ Nuova Categoria";
-                contentEl.innerHTML = `
-                    <form id="quick-category-form" onsubmit="handleQuickSubmit(event, 'category')">
-                        <div class="form-group">
-                            <label>Tipo</label>
-                            <select id="q-c-type">
-                                <option value="Uscita">Uscita</option>
-                                <option value="Entrata">Entrata</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Nome Categoria</label>
-                            <input type="text" id="q-c-name" placeholder="Es. Palestra, Libri..." required>
-                        </div>
-                        <div class="form-group">
-                            <label>Emoji Icona</label>
-                            <input type="text" id="q-c-emoji" value="🏷️" maxlength="4" style="text-align:center; font-size:1.1rem;">
-                        </div>
-                        <div class="form-group">
-                            <label>Limite Budget Mensile (€)</label>
-                            <input type="number" id="q-c-limit" value="150.00" step="0.01">
-                        </div>
-                        <button type="submit">Crea Categoria</button>
-                    </form>
-                `;
-            } else if (type === 'recurring') {
-                titleEl.textContent = "🔄 Nuovo Promemoria";
-                contentEl.innerHTML = `
-                    <form id="quick-recurring-form" onsubmit="handleQuickSubmit(event, 'recurring')">
-                        <div class="form-group">
-                            <label>Tipo</label>
-                            <select id="q-r-type" onchange="onQuickRecurringTypeChange()">
-                                <option value="Uscita">Uscita Ricorrente</option>
-                                <option value="Entrata">Entrata Ricorrente</option>
-                                <option value="Giroconto">Giroconto Ricorrente 🔄</option>
-                            </select>
-                        </div>
-                        <div id="q-r-standard-fields">
-                            <div class="form-group">
-                                <label>Conto</label>
-                                <select id="q-r-account"></select>
-                            </div>
-                            <div class="form-group">
-                                <label>Categoria</label>
-                                <select id="q-r-category"></select>
-                            </div>
-                        </div>
-                        <div id="q-r-transfer-fields" style="display:none;">
-                            <div class="form-group">
-                                <label>Conto Origine</label>
-                                <select id="q-r-from-account"></select>
-                            </div>
-                            <div class="form-group">
-                                <label>Conto Destinazione</label>
-                                <select id="q-r-to-account"></select>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label>Frequenza</label>
-                            <select id="q-r-frequency">
-                                <option value="Giornaliera">Giornaliera</option>
-                                <option value="Settimanale">Settimanale</option>
-                                <option value="Mensile" selected>Mensile</option>
-                                <option value="Trimestrale">Trimestrale</option>
-                                <option value="Semestrale">Semestrale</option>
-                                <option value="Annuale">Annuale</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Prossima Scadenza</label>
-                            <input type="date" id="q-r-date" value="${new Date().toISOString().slice(0, 10)}" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Importo (€) <span style="font-size:0.62rem; color:var(--text-light);">(Vuoto = variabile)</span></label>
-                            <input type="number" id="q-r-amount" step="0.01" placeholder="0.00">
-                        </div>
-                        <div class="form-group">
-                            <label>Descrizione</label>
-                            <input type="text" id="q-r-desc" placeholder="Es. Affitto..." required>
-                        </div>
-                        <button type="submit">Crea Ricorrente</button>
-                    </form>
-                `;
-                populateQuickRecurringSelects();
-            } else if (type === 'jar') {
-                titleEl.textContent = "🏺 Nuovo Barattolo";
-                contentEl.innerHTML = `
-                    <form onsubmit="handleJarSubmit(event)">
-                        <div class="form-group">
-                            <label>Nome Obiettivo</label>
-                            <input type="text" id="q-jar-name" placeholder="Es. Auto Nuova" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Target Finale (€)</label>
-                            <input type="number" id="q-jar-target" step="0.01" placeholder="1000.00" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Accantonamento Iniziale (€)</label>
-                            <input type="number" id="q-jar-current" step="0.01" value="0.00">
-                        </div>
-                        <button type="submit">Crea Barattolo</button>
-                    </form>
-                `;
-            }
-
-            modal.classList.add('active');
-            overlay.classList.add('active');
-        }
-
-        function handleJarSubmit(e) {
-            e.preventDefault();
-            const name = document.getElementById('q-jar-name').value.trim();
-            const target = parseFloat(parseFloat(document.getElementById('q-jar-target').value).toFixed(2)) || 0;
-            const current = parseFloat(parseFloat(document.getElementById('q-jar-current').value).toFixed(2)) || 0;
-            if (!data.jars) data.jars = [];
-            let currentMonth = new Date().toISOString().slice(0,7);
-            data.jars.push({ id: Date.now(), name, target, current, history: [{ date: currentMonth, amount: current }] });
-            saveData();
-            closeQuickModal();
-            showToast("Barattolo creato!");
-        }
-
-        function populateQuickTransactionSelects() {
-            const accSelect = document.getElementById('q-t-account');
-            if(!accSelect) return;
-            data.accounts.forEach(acc => {
-                accSelect.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-            });
-            updateQuickCategorySelect();
-        }
-
-        function onQuickTransactionTypeChange() {
-            const type = document.getElementById('q-t-type').value;
-            const std = document.getElementById('q-standard-fields');
-            const tr = document.getElementById('q-transfer-fields');
-            if (type === 'Giroconto') {
-                std.style.display = 'none'; tr.style.display = 'block';
-                const fromSel = document.getElementById('q-t-from'); const toSel = document.getElementById('q-t-to');
-                fromSel.innerHTML = ''; toSel.innerHTML = '';
-                data.accounts.forEach(acc => {
-                    fromSel.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-                    toSel.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-                });
-            } else {
-                std.style.display = 'block'; tr.style.display = 'none';
-                updateQuickCategorySelect();
-            }
-        }
-
-        function updateQuickCategorySelect() {
-            const type = document.getElementById('q-t-type').value;
-            if (type === 'Giroconto') return;
-            const catSelect = document.getElementById('q-t-category');
-            if (!catSelect) return;
-            catSelect.innerHTML = '';
-            if (data.categories[type]) {
-                data.categories[type].forEach(c => { catSelect.innerHTML += `<option value="${c.name}">${c.emoji || '🏷️'} ${c.name}</option>`; });
-            }
-        }
-
-        function populateQuickRecurringSelects() {
-            const accSelect = document.getElementById('q-r-account');
-            if(!accSelect) return;
-            accSelect.innerHTML = '';
-            data.accounts.forEach(acc => { accSelect.innerHTML += `<option value="${acc.name}">${acc.name}</option>`; });
-            updateQuickRecurringCategorySelect();
-        }
-
-        function updateQuickRecurringCategorySelect() {
-            const type = document.getElementById('q-r-type').value;
-            if (type === 'Giroconto') return;
-            const catSelect = document.getElementById('q-r-category');
-            if (!catSelect) return;
-            catSelect.innerHTML = '';
-            if (data.categories[type]) {
-                data.categories[type].forEach(c => { catSelect.innerHTML += `<option value="${c.name}">${c.emoji || '🏷️'} ${c.name}</option>`; });
-            }
-        }
-
-        function onQuickRecurringTypeChange() {
-            const type = document.getElementById('q-r-type').value;
-            const std = document.getElementById('q-r-standard-fields');
-            const tr = document.getElementById('q-r-transfer-fields');
-            if (type === 'Giroconto') {
-                std.style.display = 'none'; tr.style.display = 'block';
-                const fromSel = document.getElementById('q-r-from-account'); const toSel = document.getElementById('q-r-to-account');
-                fromSel.innerHTML = ''; toSel.innerHTML = '';
-                data.accounts.forEach(acc => {
-                    fromSel.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-                    toSel.innerHTML += `<option value="${acc.name}">${acc.name}</option>`;
-                });
-            } else {
-                std.style.display = 'block'; tr.style.display = 'none';
-                updateQuickRecurringCategorySelect();
-            }
-        }
-
-        function handleQuickSubmit(event, formType) {
-            event.preventDefault();
-            if (formType === 'transaction') {
-                const type = document.getElementById('q-t-type').value;
-                const amount = parseFloat(parseFloat(document.getElementById('q-t-amount').value).toFixed(2));
-                const desc = document.getElementById('q-t-desc').value;
-
-                if (type === 'Giroconto') {
-                    const from = document.getElementById('q-t-from').value;
-                    const to = document.getElementById('q-t-to').value;
-                    if (from === to) { showToast("Scegli conti differenti!"); return; }
-                    let accFrom = data.accounts.find(a => a.name === from);
-                    let accTo = data.accounts.find(a => a.name === to);
-                    if (accFrom && accTo) { 
-                        accFrom.balance = parseFloat((accFrom.balance - amount).toFixed(2)); 
-                        accTo.balance = parseFloat((accTo.balance + amount).toFixed(2)); 
-                    }
-                    data.transactions.unshift({ id: Date.now(), type: 'Giroconto', fromAccount: from, toAccount: to, amount, desc: desc || 'Giroconto', date: new Date().toISOString() });
-                } else {
-                    const accountName = document.getElementById('q-t-account').value;
-                    const category = document.getElementById('q-t-category').value;
-                    let account = data.accounts.find(a => a.name === accountName);
-                    if (account) {
-                        if (type === 'Entrata') account.balance = parseFloat((account.balance + amount).toFixed(2));
-                        else account.balance = parseFloat((account.balance - amount).toFixed(2));
-                    }
-                    data.transactions.unshift({ id: Date.now(), type, accountName, amount, category, desc: desc || category, date: new Date().toISOString() });
-                }
-                showToast("Transazione salvata!");
-            } else if (formType === 'category') {
-                const type = document.getElementById('q-c-type').value;
-                const name = document.getElementById('q-c-name').value.trim();
-                const emoji = document.getElementById('q-c-emoji').value.trim() || '🏷️';
-                const limit = parseFloat(parseFloat(document.getElementById('q-c-limit').value).toFixed(2)) || 0;
-                if (!data.categories[type]) data.categories[type] = [];
-                let existing = data.categories[type].find(c => c.name.toLowerCase() === name.toLowerCase());
-                if (!existing) {
-                    data.categories[type].push({ name, limit, emoji });
-                    showToast("Categoria creata!");
-                } else {
-                    showToast("Esiste già questa categoria!");
-                    return;
-                }
-            } else if (formType === 'recurring') {
-                const type = document.getElementById('q-r-type').value;
-                const frequency = document.getElementById('q-r-frequency').value;
-                const nextDate = document.getElementById('q-r-date').value;
-                const amountInput = parseFloat(document.getElementById('q-r-amount').value);
-                const amount = isNaN(amountInput) ? 0 : parseFloat(amountInput.toFixed(2));
-                const desc = document.getElementById('q-r-desc').value;
-
-                if (!data.recurring) data.recurring = [];
-                let newItem = { id: Date.now(), type, frequency, nextDate, amount, desc };
-                if (type === 'Giroconto') {
-                    newItem.fromAccount = document.getElementById('q-r-from-account').value;
-                    newItem.toAccount = document.getElementById('q-r-to-account').value;
-                    if (newItem.fromAccount === newItem.toAccount) { showToast("Scegli conti differenti!"); return; }
-                } else {
-                    newItem.accountName = document.getElementById('q-r-account').value;
-                    newItem.category = document.getElementById('q-r-category').value;
-                }
-                data.recurring.push(newItem);
-                showToast("Promemoria ricorrente creato!");
-            }
-
-            saveData();
-            closeQuickModal();
-        }
-
-        function filterByTag(tag) {
-            const searchInput = document.getElementById('search-transaction');
-            if (searchInput) {
-                searchInput.value = tag;
-                switchTab('transactions', document.querySelector('.sidebar-nav button:nth-child(2)'), false);
-                renderApp();
-            }
-        }
-
-        function renderAnalytics() {
-            initAnalyticsSelectors();
-            const targetMonth = parseInt(document.getElementById('analytics-month').value);
-            const targetYear = parseInt(document.getElementById('analytics-year').value);
-            let periodIncome = 0, periodExpense = 0, categoryBreakdown = {};
-
-            data.transactions.forEach(t => {
-                let d = new Date(t.date);
-                if (d.getFullYear() === targetYear && d.getMonth() === targetMonth) {
-                    if (t.type === 'Entrata') periodIncome += t.amount;
-                    else if (t.type === 'Uscita') { periodExpense += t.amount; categoryBreakdown[t.category] = (categoryBreakdown[t.category] || 0) + t.amount; }
-                }
-            });
-
-            let savings = periodIncome - periodExpense;
-            let savingsRate = periodIncome > 0 ? (savings / periodIncome) * 100 : 0;
-
-            document.getElementById('ana-income').textContent = `€ ${periodIncome.toFixed(2)}`;
-            document.getElementById('ana-expense').textContent = `€ ${periodExpense.toFixed(2)}`;
-            
-            let savingsEl = document.getElementById('ana-savings');
-            savingsEl.textContent = `€ ${savings.toFixed(2)}`;
-            savingsEl.className = `value ${savings >= 0 ? 'income' : 'expense'}`;
-
-            document.getElementById('ana-savings-rate').textContent = `${savingsRate.toFixed(1)}%`;
-            document.getElementById('ana-net-flow').textContent = `€ ${savings.toFixed(2)}`;
-
-            document.getElementById('analytics-summary-text').innerHTML = `Nel periodo selezionato hai registrato entrate per <strong>€ ${periodIncome.toFixed(2)}</strong> e uscite per <strong>€ ${periodExpense.toFixed(2)}</strong>.`;
-
-            let advice = "Gestione stabile.";
-            if (periodIncome === 0 && periodExpense === 0) {
-                advice = "Nessuna transazione registrata in questo mese.";
-            } else if (savingsRate < 0) {
-                advice = "⚠️ Attenzione: Le uscite superano le entrate in questo periodo.";
-            } else if (savingsRate >= 20) {
-                advice = `🌟 Eccellente! Stai mantenendo un tasso di risparmio del ${savingsRate.toFixed(1)}%.`;
-            } else {
-                advice = `👍 Gestione regolare. Il tasso di risparmio del ${savingsRate.toFixed(1)}% può essere incrementato.`;
-            }
-            document.getElementById('ana-financial-advice').innerHTML = advice;
-            renderCharts(categoryBreakdown, targetYear, targetMonth);
-            renderTagAnalytics();
-        }
-
-        function renderCharts(categoryBreakdown, targetYear, targetMonth) {
-            const isDark = currentTheme === 'dark';
-            const textColor = isDark ? '#f8fafc' : '#0f172a';
-            const gridColor = isDark ? '#1e293b' : '#e2e8f0';
-
-            const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
-            const catLabels = Object.keys(categoryBreakdown);
-            const catValues = Object.values(categoryBreakdown);
-            if (pieChartInstance) pieChartInstance.destroy();
-
-            let enhancedLabels = catLabels.map(label => {
-                let foundCat = data.categories["Uscita"] ? data.categories["Uscita"].find(c => c.name === label) : null;
-                return foundCat && foundCat.emoji ? `${foundCat.emoji} ${label}` : label;
-            });
-
-            pieChartInstance = new Chart(pieCtx, {
-                type: 'doughnut',
-                data: {
-                    labels: enhancedLabels.length > 0 ? enhancedLabels : ['Nessuna spesa'],
-                    datasets: [{
-                        data: catValues.length > 0 ? catValues : [1],
-                        backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#c084fc', '#94a3b8'],
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 8, font: { size: 9 } } } }
-                }
-            });
-
-            const monthsCount = parseInt(document.getElementById('trend-months-select').value) || 6;
-            const barCtx = document.getElementById('trendBarChart').getContext('2d');
-            let monthsLabels = [], incomeData = [], expenseData = [];
-
-            for (let i = monthsCount - 1; i >= 0; i--) {
-                let d = new Date(targetYear, targetMonth - i, 1);
-                monthsLabels.push(d.toLocaleString('it-IT', { month: 'short', year: '2-digit' }));
-                let mInc = 0, mExp = 0;
-                data.transactions.forEach(t => {
-                    let td = new Date(t.date);
-                    if (td.getFullYear() === d.getFullYear() && td.getMonth() === d.getMonth()) {
-                        if (t.type === 'Entrata') mInc += t.amount;
-                        if (t.type === 'Uscita') mExp += t.amount;
-                    }
-                });
-                incomeData.push(parseFloat(mInc.toFixed(2))); 
-                expenseData.push(parseFloat(mExp.toFixed(2)));
-            }
-
-            if (barChartInstance) barChartInstance.destroy();
-            barChartInstance = new Chart(barCtx, {
-                type: 'bar',
-                data: {
-                    labels: monthsLabels,
-                    datasets: [
-                        { label: 'Entrate', data: incomeData, backgroundColor: '#10b981', borderRadius: 4 },
-                        { label: 'Uscite', data: expenseData, backgroundColor: '#ef4444', borderRadius: 4 }
-                    ]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    scales: {
-                        x: { ticks: { color: textColor, font: { size: 9 } }, grid: { display: false } },
-                        y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } }
-                    },
-                    plugins: { legend: { position: 'top', labels: { color: textColor, boxWidth: 8, font: { size: 9 } } } }
-                }
-            });
-        }
-
-        function renderApp() {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
-            let totalNetWorth = data.accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
-            totalNetWorth = parseFloat(totalNetWorth.toFixed(2));
-            const netWorthEl = document.getElementById('net-worth');
-            const eyeBtn = document.getElementById('eye-btn');
-            const eyeAccBtn = document.getElementById('eye-accounts-btn');
-            const eyeTransBtn = document.getElementById('eye-trans-btn');
-
-            if (hideAccounts) {
-                if(netWorthEl) netWorthEl.textContent = "€ ••••••";
-                if(eyeBtn) eyeBtn.textContent = "🙈"; if(eyeAccBtn) eyeAccBtn.textContent = "🙈"; if(eyeTransBtn) eyeTransBtn.textContent = "🙈";
-            } else {
-                if(netWorthEl) netWorthEl.textContent = `€ ${totalNetWorth.toFixed(2)}`;
-                if(eyeBtn) eyeBtn.textContent = "👁️"; if(eyeAccBtn) eyeAccBtn.textContent = "👁️"; if(eyeTransBtn) eyeTransBtn.textContent = "👁️";
-            }
-
-            const salInput = document.getElementById('savings-salary');
-            const ruleInput = document.getElementById('savings-rule');
-            const targetInput = document.getElementById('goal-target');
-            const monthsInput = document.getElementById('goal-months');
-            if(salInput) salInput.value = savingsSettings.salary;
-            if(ruleInput) ruleInput.value = savingsSettings.rule;
-            if(targetInput) targetInput.value = savingsSettings.target;
-            if(monthsInput) monthsInput.value = savingsSettings.months;
-            updateSavingsPlanUI();
-
-            const now = new Date();
-            let monthlyIncome = 0, monthlyExpense = 0, categoryExpenses = {};
-            if(data.categories["Uscita"]) data.categories["Uscita"].forEach(c => categoryExpenses[c.name] = 0);
-
-            data.transactions.forEach(t => {
-                let tDate = new Date(t.date);
-                if (tDate.getMonth() === now.getMonth() && tDate.getFullYear() === now.getFullYear()) {
-                    if (t.type === 'Entrata') monthlyIncome += t.amount;
-                    else if (t.type === 'Uscita') { monthlyExpense += t.amount; categoryExpenses[t.category] = (categoryExpenses[t.category] || 0) + t.amount; }
-                }
-            });
-            monthlyIncome = parseFloat(monthlyIncome.toFixed(2));
-            monthlyExpense = parseFloat(monthlyExpense.toFixed(2));
-
-            const currentDay = now.getDate();
-            const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-            const daysPassed = Math.max(currentDay, 1);
-            const dailyAvgExpense = monthlyExpense / daysPassed;
-            const projectedMonthExpense = parseFloat((dailyAvgExpense * totalDaysInMonth).toFixed(2));
-            const projectedEndBalance = parseFloat((monthlyIncome - projectedMonthExpense).toFixed(2));
-
-            const predTextEl = document.getElementById('end-month-prediction-text');
-            if (predTextEl) {
-                let displayProjExpense = `€ ${projectedMonthExpense.toFixed(2)}`;
-                let displayProjBalance = `€ ${projectedEndBalance.toFixed(2)}`;
-                predTextEl.innerHTML = `Al ritmo attuale (circa € ${dailyAvgExpense.toFixed(2)}/giorno), chiuderai il mese con una spesa stimata di <strong>${displayProjExpense}</strong> e un flusso netto previsto di <strong style="color:${projectedEndBalance >= 0 ? 'var(--success)' : 'var(--danger)'};">${displayProjBalance}</strong>.`;
-            }
-
-            let monthlyFlow = parseFloat((monthlyIncome - monthlyExpense).toFixed(2));
-            const mIncEl = document.getElementById('monthly-income');
-            const mExpEl = document.getElementById('monthly-expense');
-            const mFlowEl = document.getElementById('monthly-flow');
-            if(mIncEl) mIncEl.textContent = `€ ${monthlyIncome.toFixed(2)}`;
-            if(mExpEl) mExpEl.textContent = `€ ${monthlyExpense.toFixed(2)}`;
-            if(mFlowEl) mFlowEl.textContent = `€ ${monthlyFlow.toFixed(2)}`;
-
-            let adviceText = "Gestione stabile.";
-            let savingsRateMonth = monthlyIncome > 0 ? ((monthlyIncome - monthlyExpense) / monthlyIncome) * 100 : 0;
-            if (monthlyIncome === 0 && monthlyExpense === 0) adviceText = "Nessuna transazione questo mese.";
-            else if (savingsRateMonth < 0) adviceText = "⚠️ Uscite superiori alle entrate!";
-            else if (savingsRateMonth >= 20) adviceText = `🌟 Risparmiato il ${savingsRateMonth.toFixed(1)}% questo mese.`;
-            const adviceEl = document.getElementById('advice-text');
-            if(adviceEl) adviceEl.innerHTML = adviceText;
-
-            let budgetContainer = document.getElementById('budget-alerts-container');
-            if(budgetContainer && data.categories["Uscita"]) {
-                budgetContainer.innerHTML = '';
-                data.categories["Uscita"].forEach(cat => {
-                    let spent = parseFloat((categoryExpenses[cat.name] || 0).toFixed(2));
-                    let limit = cat.limit;
-                    let percentage = limit > 0 ? (spent / limit) * 100 : 0;
-                    let barColor = percentage >= 100 ? 'var(--danger)' : (percentage >= 80 ? 'var(--warning)' : 'var(--success)');
-                    budgetContainer.innerHTML += `
-                        <div class="budget-item">
-                            <div class="budget-info"><span><strong>${cat.emoji || '🔴'} ${cat.name}</strong></span><span>€ ${spent.toFixed(2)} / € ${limit.toFixed(2)}</span></div>
-                            <div class="progress-bar-container"><div class="progress-bar" style="width: ${Math.min(percentage, 100)}%; background-color: ${barColor};"></div></div>
-                        </div>`;
-                });
-            }
-
-            let catManagerList = document.getElementById('category-list-manager');
-            if (catManagerList) {
-                catManagerList.innerHTML = '';
-                ['Uscita', 'Entrata'].forEach(type => {
-                    if (data.categories[type]) {
-                        data.categories[type].forEach(c => {
-                            let safeTypeName = c.name.replace(/'/g, "\\'");
-                            let limitText = type === 'Uscita' ? ` (Budget: € ${c.limit.toFixed(2)})` : '';
-                            catManagerList.innerHTML += `
-                                <div class="category-card-item">
-                                    <div class="category-name-area">
-                                        <span>${c.emoji || (type === 'Uscita' ? '🔴' : '🟢')} ${c.name}</span>
-                                        <span style="font-size:0.65rem; color:var(--text-light); font-weight:normal;">${limitText}</span>
-                                    </div>
-                                    <div class="category-actions">
-                                        ${type === 'Uscita' ? `<button class="btn-edit" onclick="editCategory('${type}', '${safeTypeName}')">Modifica</button>` : ''}
-                                        <button class="btn-danger" onclick="deleteCategory('${type}', '${safeTypeName}')">Elimina</button>
-                                    </div>
-                                </div>`;
-                        });
-                    }
-                });
-            }
-
-            let tList = document.getElementById('transaction-list');
-            if(tList) {
-                tList.innerHTML = '';
-                let filterType = document.getElementById('filter-type').value;
-                let filterAcc = document.getElementById('filter-account').value;
-                let searchText = document.getElementById('search-transaction').value.toLowerCase();
-                let dateFrom = document.getElementById('filter-date-from').value;
-                let dateTo = document.getElementById('filter-date-to').value;
-
-                let filtered = data.transactions.filter(t => {
-                    let matchType = filterType === 'ALL' || t.type === filterType;
-                    let matchAcc = filterAcc === 'ALL' || t.accountName === filterAcc || t.fromAccount === filterAcc || t.toAccount === filterAcc;
-                    let matchSearch = !searchText || t.desc.toLowerCase().includes(searchText) || (t.category && t.category.toLowerCase().includes(searchText));
-                    let tDateOnly = t.date.slice(0, 10);
-                    let matchDateFrom = !dateFrom || tDateOnly >= dateFrom;
-                    let matchDateTo = !dateTo || tDateOnly <= dateTo;
-                    return matchType && matchAcc && matchSearch && matchDateFrom && matchDateTo;
-                });
-
-                if(filtered.length === 0) tList.innerHTML = '<p style="color:var(--text-light); text-align:center; padding: 10px 0; font-size:0.78rem;">Nessun movimento.</p>';
-                
-                filtered.slice(0, 40).forEach(t => {
-                    let d = new Date(t.date).toLocaleDateString();
-                    let isGiroconto = t.type === 'Giroconto', isEntrata = t.type === 'Entrata';
-                    let badgeClass = isGiroconto ? 'giroconto' : (isEntrata ? 'entrata' : 'uscita');
-                    let badgeSymbol = isGiroconto ? '🔄' : (isEntrata ? '+' : '-');
-                    
-                    let formattedDesc = t.desc.replace(/(#\w+)/g, '<span class="t-tag" onclick="filterByTag(\'$1\')">$1</span>');
-                    
-                    let catObj = null;
-                    if (!isGiroconto && t.category && data.categories[t.type]) {
-                        catObj = data.categories[t.type].find(c => c.name === t.category);
-                    }
-                    let catEmojiSymbol = catObj && catObj.emoji ? catObj.emoji : '🏷️';
-                    let metaText = isGiroconto ? `Da <strong>${t.fromAccount}</strong> a <strong>${t.toAccount}</strong>` : `<span class="t-tag">${catEmojiSymbol} ${t.category}</span> • ${t.accountName}`;
-
-                    tList.innerHTML += `
-                        <div class="transaction-card">
-                            <div class="transaction-left">
-                                <div class="transaction-badge ${badgeClass}">${badgeSymbol}</div>
-                                <div class="transaction-details"><span class="t-desc">${formattedDesc}</span><span class="t-meta">${metaText} • ${d}</span></div>
-                            </div>
-                            <div class="transaction-right">
-                                <span class="transaction-amount ${badgeClass}">${isGiroconto?'🔄 ':(isEntrata?'+':'-')}€ ${t.amount.toFixed(2)}</span>
-                                <button class="btn-danger" onclick="deleteTransaction(${t.id})" style="padding:2px 6px!important; font-size:0.65rem!important;">Elimina</button>
-                            </div>
-                        </div>`;
-                });
-            }
-
-            let accList = document.getElementById('account-list');
-            if(accList) {
-                accList.innerHTML = '';
-                data.accounts.forEach((acc, index) => {
-                    let cleanBalance = parseFloat((parseFloat(acc.balance) || 0).toFixed(2));
-                    let displayBalance = hideAccounts ? "€ ••••••" : `€ ${cleanBalance.toFixed(2)}`;
-                    let safeAccName = acc.name.replace(/'/g, "\\'");
-                    accList.innerHTML += `
-                        <div class="account-card-item">
-                            <div class="account-header-row">
-                                <div class="account-name-area" onclick="setMainAccount('${safeAccName}')" style="cursor:pointer;" title="Clicca per impostare come principale">
-                                    <span>${acc.name}</span>${acc.isMain ? '<span class="main-badge">⭐</span>' : '<span class="normal-badge">⭐</span>'}
-                                </div>
-                                <div class="account-balance-area">${displayBalance}</div>
-                            </div>
-                            <div class="account-actions-row">
-                                <div class="account-move-group">
-                                    <button class="btn-move" onclick="moveAccount(${index}, -1)" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''}>▲</button>
-                                    <button class="btn-move" onclick="moveAccount(${index}, 1)" ${index === data.accounts.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>▼</button>
-                                </div>
-                                <div class="account-mgmt-group">
-                                    <button class="btn-edit" onclick="editAccount('${safeAccName}')">Modifica</button>
-                                    <button class="btn-danger" onclick="deleteAccount('${safeAccName}')">Elimina</button>
-                                </div>
-                            </div>
-                        </div>`;
-                });
-            }
-
-            let rList = document.getElementById('recurring-list');
-            if(rList) {
-                rList.innerHTML = (!data.recurring || data.recurring.length === 0) ? '<p style="color:var(--text-light); text-align:center; padding: 10px 0; font-size:0.78rem;">Nessun promemoria ricorrente.</p>' : '';
-                const recurringBadge = document.getElementById('recurring-badge');
-                if (recurringBadge) recurringBadge.style.display = (data.recurring && data.recurring.length > 0) ? 'inline-block' : 'none';
-
-                if(data.recurring && data.recurring.length > 0) {
-                    let grouped = {};
-                    data.recurring.forEach((r, globalIndex) => {
-                        let groupKey = r.type === 'Giroconto' ? '🔄 Giroconti Ricorrenti' : (r.category || 'Altre Uscite');
-                        if (!grouped[groupKey]) grouped[groupKey] = [];
-                        grouped[groupKey].push({ item: r, index: globalIndex });
-                    });
-
-                    for (let catName in grouped) {
-                        let sectionHtml = `
-                            <div class="recurring-category-section">
-                                <div class="recurring-category-header" onclick="this.parentElement.classList.toggle('open')">
-                                    <span>📂 ${catName} (${grouped[catName].length})</span>
-                                    <span class="toggle-icon">►</span>
-                                </div>
-                                <div class="recurring-category-body">
-                        `;
-                        
-                        grouped[catName].forEach(entry => {
-                            let r = entry.item;
-                            let idx = entry.index;
-                            let infoText = r.type === 'Giroconto' ? `${r.fromAccount} ➡️ ${r.toAccount}` : `${r.accountName}`;
-                            let nextDateFormatted = r.nextDate ? new Date(r.nextDate).toLocaleDateString() : 'Non impostata';
-                            let displayAmt = r.amount > 0 ? `€ ${r.amount.toFixed(2)}` : `Variabile`;
-                            let amtClass = r.amount > 0 ? 'recurring-compact-amount' : 'recurring-compact-amount variable';
-
-                            sectionHtml += `
-                                <div class="recurring-compact-item" id="recurring-item-${r.id}">
-                                    <div class="recurring-compact-info">
-                                        <span class="recurring-compact-title">${r.desc}</span>
-                                        <span class="recurring-compact-meta">🔄 ${r.frequency || 'Mensile'} • Scad. <strong>${nextDateFormatted}</strong> • ${infoText}</span>
-                                    </div>
-                                    <div class="recurring-compact-right">
-                                        <span class="${amtClass}">${displayAmt}</span>
-                                        <div class="recurring-compact-actions">
-                                            <button class="btn-secondary" onclick="event.stopImmediatePropagation(); event.preventDefault(); executeRecurringAction(${idx})" style="background:rgba(16,185,129,0.15)!important; color:var(--success)!important; font-weight:700;">▶️ Applica</button>
-                                            <button class="btn-edit" onclick="event.stopImmediatePropagation(); event.preventDefault(); openEditRecurringModal(${idx})" title="Modifica">✏️</button>
-                                            <button class="btn-danger" onclick="event.stopImmediatePropagation(); event.preventDefault(); deleteRecurringItem(${idx})" title="Elimina">🗑️</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                        });
-                        sectionHtml += `</div></div>`;
-                        rList.innerHTML += sectionHtml;
-                    }
-                }
-            }
-
-            updateAccountSelect();
-            renderAnalytics();
-        }
-
-        function openRecurringByNotification(itemId) {
-            switchTab('recurring', document.querySelector('.sidebar-nav button:nth-child(6)'), false);
-            closeSidebar();
-
-            if (itemId) {
-                const checkAndOpen = (attempts = 0) => {
-                    const targetElement = document.getElementById(`recurring-item-${itemId}`);
-                    if (targetElement) {
-                        const parentSection = targetElement.closest('.recurring-category-section');
-                        if (parentSection) {
-                            parentSection.classList.add('open');
-                        }
-                        targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        targetElement.style.transition = "background 0.5s, border-color 0.5s";
-                        targetElement.style.background = "rgba(99, 102, 241, 0.4)";
-                        targetElement.style.borderColor = "var(--primary)";
-                        
-                        setTimeout(() => {
-                            targetElement.style.background = "";
-                            targetElement.style.borderColor = "";
-                        }, 2500);
-                    } else if (attempts < 25) {
-                        setTimeout(() => checkAndOpen(attempts + 1), 200);
-                    }
-                };
-                setTimeout(() => checkAndOpen(), 200);
-            }
-        }
-
-        renderApp();
-        checkAppSecurityLock();
+    }).catch(err => console.log('SW fallito:', err));
+}
+
+/* ---------- Avvio ---------- */
+const openId = new URLSearchParams(location.search).get('open_recurring');
+if (openId) { localStorage.setItem('smart_budget_pending_notif', openId); history.replaceState({}, '', location.pathname); }
+applyTheme();
+fillPlanForm();
+$('account-form').addEventListener('submit', submitAccount);
+if (userSecurityPin) showLock();
+persist(); renderApp();
+migratePin().then(openPending);
+initServiceWorker();
+checkRecurringNotifications();
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (userSecurityPin && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) showLock();
+    renderApp(); checkRecurringNotifications();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeQuickModal(); closeSidebar(); } });
     </script>
 </body>
 </html>
