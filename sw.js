@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartbudget-cache-v1.9';
+const CACHE_NAME = 'smartbudget-cache-v2.0';
 const CHART_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', CHART_URL];
 
