@@ -576,7 +576,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.1</span>
+            <span class="app-version-tag">Versione v3.2</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -586,7 +586,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.1</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.2</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -615,6 +615,8 @@
             <button class="btn-secondary" onclick="forceAppUpdate()" style="font-size: 0.78rem; padding: 9px; background: rgba(99, 102, 241, 0.15) !important; color: #818cf8 !important; border-color: rgba(99, 102, 241, 0.3) !important;">🔄 Forza Aggiornamento</button>
             <button class="btn-secondary" onclick="document.getElementById('csv-import-input').click()" style="font-size: 0.78rem; padding: 9px;">🏦 Importa Estratto Conto (CSV)</button>
             <input type="file" id="csv-import-input" accept=".csv,.txt,text/csv,text/plain" style="display: none;" onchange="handleCSVFile(event)">
+            <button class="btn-secondary" onclick="openMonthSummary()" style="font-size: 0.78rem; padding: 9px;">📅 Riepilogo del mese</button>
+            <button class="btn-secondary" onclick="openIntegrity()" style="font-size: 0.78rem; padding: 9px;">🩺 Controllo dati</button>
             <button class="btn-secondary" onclick="openMailImport()" style="font-size: 0.78rem; padding: 9px;">📧 Importa da Email/SMS</button>
             <div id="storage-status" class="storage-status"></div>
             <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="importBackupJSON(event)">
@@ -650,7 +652,15 @@
             <div id="pending-list"></div>
         </div>
 
-                <div class="card" id="today-card" style="display: none;">
+                        <div class="card" id="summary-banner" style="display: none;">
+            <h2><span>📅 Riepilogo di <span id="summary-banner-month"></span> pronto</span></h2>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" onclick="openMonthSummaryFromBanner()">Apri</button>
+                <button type="button" class="btn-secondary" onclick="dismissSummaryBanner()">Nascondi</button>
+            </div>
+        </div>
+
+        <div class="card" id="today-card" style="display: none;">
             <h2>🎯 Oggi puoi spendere</h2>
             <div id="today-amount" style="font-size: 1.7rem; font-weight: 800; margin: 2px 0 4px;">—</div>
             <p id="today-detail" style="font-size: 0.78rem; color: var(--text-light); line-height: 1.4;"></p>
@@ -774,6 +784,12 @@
     </div>
 
     <div id="tab-savings" class="tab-content">
+        <div class="card" id="shared-card">
+            <h2><span>🤝 Spese condivise e debiti</span><button class="btn-edit" onclick="openSharedForm()" style="width:auto; padding:3px 8px!important;">+ Nuovo</button></h2>
+            <div id="shared-summary"></div>
+            <div id="shared-list"></div>
+        </div>
+
         <div class="card">
             <h2>
                 <span>🎯 Obiettivi & Salvadanai (Jars)</span>
@@ -942,6 +958,12 @@
             </div>
         </div>
 
+        <div class="card" id="budget-tips-card" style="display: none;">
+            <h2>💡 Suggerimenti sui budget</h2>
+            <p class="empty" style="text-align: left;">In base agli ultimi 3 mesi completi.</p>
+            <div id="budget-tips"></div>
+        </div>
+
         <div class="card">
             <h2>🔁 Confronto con il mese precedente</h2>
             <p class="empty" id="compare-title" style="text-align: left;"></p>
@@ -1034,7 +1056,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1042,7 +1064,7 @@ const PAGE = 40;
 const KEY_BACKUP = 'smart_budget_last_backup';
 const BACKUP_DAYS = 30;
 const LOCK_AFTER_MS = 60000;
-const SCHEMA = 3;
+const SCHEMA = 4;
 const KEY_VAULT = 'smart_budget_vault';
 const UNSORTED = 'Da classificare';
 const $ = id => document.getElementById(id);
@@ -1079,7 +1101,7 @@ function defaultData() {
                      cat('Trasporti / Auto', 150, '🚗'), cat('Svago & Ristoranti', 120, '🍕'), cat('Salute & Sport', 80, '💊')],
             Entrata: [cat('Stipendio', 0, '💰'), cat('Investimenti / Extra', 0, '📈')]
         },
-        transactions: [], accounts: [{ name: 'Conto Corrente', balance: 0, isMain: true }], recurring: [], jars: [], templates: [], rules: [], pending: [], seenMail: [], cardMap: {}, schemaVersion: SCHEMA
+        transactions: [], accounts: [{ name: 'Conto Corrente', balance: 0, isMain: true }], recurring: [], jars: [], templates: [], rules: [], pending: [], seenMail: [], cardMap: {}, shared: [], schemaVersion: SCHEMA
     };
 }
 
@@ -1113,6 +1135,7 @@ function normalize(raw) {
             return { id: id(r.id), ...movement(r), amount: num(r.amount), desc: str(r.desc),
                      frequency: str(r.frequency) || 'Mensile', nextDate, anchorDay: Number(r.anchorDay) || fromYMD(nextDate).getDate() };
         }),
+        shared: list(raw.shared).filter(e => str(e.person).trim()).map(e => ({ id: id(e.id), person: str(e.person).trim().slice(0, 60), amount: num(e.amount), desc: str(e.desc).slice(0, 120), date: isYMD(e.date) ? e.date : localDate() })),
         pending: list(raw.pending).map(p => ({ id: id(p.id), type: p.type === 'Entrata' ? 'Entrata' : 'Uscita', amount: num(p.amount), desc: str(p.desc),
             date: isYMD(p.date) ? p.date : localDate(), card: str(p.card), accountName: str(p.accountName), category: str(p.category), hash: str(p.hash), dup: !!p.dup })),
         seenMail: Array.isArray(raw.seenMail) ? raw.seenMail.map(String).slice(-1000) : [],
@@ -1279,7 +1302,7 @@ async function loadFromVault() {
     if (data.accounts.length && !data.accounts.some(a => a.isMain)) data.accounts[0].isMain = true;
     locked = false; simTouched = false;
     $('vault-lock-screen').style.display = 'none';
-    fillPlanForm(); renderApp(); openPending(); checkRecurringNotifications();
+    fillPlanForm(); renderApp(); openPending(); checkRecurringNotifications(); setTimeout(integrityToast, 2500);
 }
 async function unlockWithPassword(password) {
     let raw;
@@ -2316,7 +2339,7 @@ function renderBackupNotice() {
 function renderApp() {
     renderBackupNotice();
     ['eye-btn', 'eye-accounts-btn', 'eye-trans-btn'].forEach(i => $(i).textContent = hideAccounts ? '🙈' : '👁️');
-    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
+    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderShared(); renderBudgetTips(); renderSummaryBanner(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
 }
 
 /* ---------- Backup ---------- */
@@ -2601,6 +2624,204 @@ function initSwipe() {
         const c = card; card = null; c.style.transform = '';
         if (horiz && dx < -90 && Number(c.dataset.id)) deleteTransaction(Number(c.dataset.id));
     });
+}
+
+/* ---------- Spese condivise e debiti ---------- */
+// amount > 0: l'altra persona ti deve; amount < 0: devi tu
+function sharedBalances() {
+    const m = new Map();
+    data.shared.forEach(e => m.set(e.person, round2((m.get(e.person) || 0) + e.amount)));
+    return [...m].map(([person, balance]) => ({ person, balance })).sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance) || a.person.localeCompare(b.person, 'it'));
+}
+function renderShared() {
+    const bal = sharedBalances(), credit = bal.filter(b => b.balance > 0).reduce((a, b) => a + b.balance, 0), debt = bal.filter(b => b.balance < 0).reduce((a, b) => a - b.balance, 0);
+    $('shared-summary').innerHTML = data.shared.length ? `<div class="budget-info"><span>Ti devono</span><strong style="color:var(--success)">${money(round2(credit))}</strong></div>
+        <div class="budget-info"><span>Devi</span><strong style="color:var(--danger)">${money(round2(debt))}</strong></div>` : '<p class="empty">Nessuna spesa condivisa. Tocca «+ Nuovo» quando anticipi qualcosa per qualcuno.</p>';
+    $('shared-list').innerHTML = bal.map(b => {
+        const entries = data.shared.filter(e => e.person === b.person).sort((x, y) => y.date.localeCompare(x.date));
+        const label = b.balance > 0 ? `ti deve <strong style="color:var(--success)">${money(b.balance)}</strong>` : b.balance < 0 ? `devi <strong style="color:var(--danger)">${money(-b.balance)}</strong>` : 'siete in pari';
+        return `<div class="budget-item" data-person="${esc(b.person)}"><div class="budget-info"><span><strong>${esc(b.person)}</strong></span><span>${label}</span></div>
+            <div class="row-actions" style="margin: 4px 0;"><button class="btn-edit" onclick="openSharedForm(this.closest('[data-person]').dataset.person)">+ Aggiungi</button>
+            ${b.balance !== 0 ? `<button class="btn-edit" onclick="openSettleForm(this.closest('[data-person]').dataset.person)">✅ Salda</button>` : ''}</div>
+            <details><summary class="empty" style="cursor:pointer;text-align:left">${entries.length} ${entries.length === 1 ? 'voce' : 'voci'}</summary>${entries.map(e => `<div class="budget-info" data-eid="${e.id}" style="font-size:0.75rem;margin:4px 0">
+                <span>${fmtDate(fromYMD(e.date))} • ${esc(e.desc || (e.amount > 0 ? 'Anticipo' : 'Da restituire'))}</span>
+                <span style="color:${e.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${e.amount > 0 ? '+' : '−'}${money(Math.abs(e.amount))} <button class="btn-danger" style="padding:1px 6px" aria-label="Elimina voce" onclick="deleteSharedEntry(Number(this.closest('[data-eid]').dataset.eid))">✕</button></span></div>`).join('')}</details></div>`;
+    }).join('');
+}
+function openSharedForm(person) {
+    const names = sharedBalances().map(b => b.person);
+    openModal('🤝 Nuova voce condivisa', `<form id="sh-form">
+        <div class="form-group"><label>Persona</label><input type="text" id="sh-person" list="sh-names" value="${esc(person || '')}" maxlength="60" required autocomplete="off"><datalist id="sh-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+        <div class="form-group"><label>Cosa è successo</label><select id="sh-dir"><option value="1">Ho anticipato io (mi deve)</option><option value="-1">Ha anticipato lei/lui (devo io)</option></select></div>
+        <div class="form-group"><label>Importo (€)</label><input type="text" inputmode="decimal" id="sh-amount" required></div>
+        <label class="check-row"><input type="checkbox" id="sh-half"> L’importo è il totale: dividi a metà</label>
+        <div class="form-group"><label>Descrizione</label><input type="text" id="sh-desc" maxlength="120" placeholder="Es. Cena di sabato"></div>
+        <div class="form-group"><label>Data</label><input type="date" id="sh-date" value="${localDate()}" required></div>
+        <button type="submit">Salva</button></form>`);
+    $('sh-form').onsubmit = e => {
+        e.preventDefault();
+        let amount = parseAmount($('sh-amount').value); const date = $('sh-date').value;
+        const typed = $('sh-person').value.trim(), existing = names.find(n => n.toLowerCase() === typed.toLowerCase()) || typed;
+        if (!existing || !(amount > 0) || !isYMD(date)) return showToast('Dati non validi!');
+        if ($('sh-half').checked) amount = round2(amount / 2);
+        removeWithUndo('Voce salvata.', () => data.shared.push({ id: newId(), person: existing, amount: round2(amount * Number($('sh-dir').value)), desc: $('sh-desc').value.trim(), date }));
+        closeQuickModal();
+    };
+}
+function deleteSharedEntry(id) { removeWithUndo('Voce eliminata.', () => data.shared = data.shared.filter(e => e.id !== id)); }
+function openSettleForm(person) {
+    const b = sharedBalances().find(x => x.person === person); if (!b || !b.balance) return;
+    const toMe = b.balance > 0, amt = Math.abs(b.balance);
+    openModal(`✅ Salda con ${person}`, `<form id="st-form"><p class="empty" style="text-align:left">${toMe ? 'Ti deve' : 'Devi'} <strong>${money(amt)}</strong>.</p>
+        <div class="form-group"><label>Importo saldato (€)</label><input type="text" inputmode="decimal" id="st-amount" value="${amt.toFixed(2)}" required></div>
+        <label class="check-row"><input type="checkbox" id="st-reg" checked> Registra anche ${toMe ? 'un’entrata' : 'un’uscita'} sul conto</label>
+        <div class="form-group"><label>Conto</label><select id="st-acc">${options(data.accounts.map(a => a.name), (data.accounts.find(a => a.isMain) || data.accounts[0])?.name)}</select></div>
+        <button type="submit">Conferma</button></form>`);
+    $('st-form').onsubmit = e => {
+        e.preventDefault();
+        const v = parseAmount($('st-amount').value);
+        if (!(v > 0) || v > amt + 0.001) return showToast('Importo non valido!');
+        const type = toMe ? 'Entrata' : 'Uscita', reg = $('st-reg').checked && $('st-acc').value;
+        removeWithUndo('Saldato.', () => {
+            data.shared.push({ id: newId(), person, amount: round2(toMe ? -v : v), desc: 'Saldo', date: localDate() });
+            if (reg) {
+                if (!data.categories[type].some(c => c.name === 'Rimborsi')) data.categories[type].push({ name: 'Rimborsi', limit: 0, emoji: '🤝', fixed: false });
+                addTransaction({ type, accountName: $('st-acc').value, category: 'Rimborsi' }, v, `Rimborso ${person}`);
+            }
+        });
+        closeQuickModal();
+    };
+}
+
+/* ---------- Suggerimenti sui budget ---------- */
+function budgetSuggestions(now = new Date()) {
+    const months = [1, 2, 3].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return monthTotals(d.getFullYear(), d.getMonth()); })
+        .filter(t => t.income || t.expense);
+    if (months.length < 2) return [];
+    const up5 = n => Math.ceil(n / 5) * 5, out = [];
+    data.categories.Uscita.filter(c => !c.fixed && c.name !== UNSORTED).forEach(c => {
+        const sp = months.map(t => t.byCategory[c.name] || 0), avg = sp.reduce((a, b) => a + b, 0) / sp.length;
+        if (c.limit > 0) {
+            const over = sp.filter(x => x > c.limit).length;
+            if (over >= 2 && avg > c.limit * 1.1) out.push({ name: c.name, emoji: c.emoji, kind: 'up', to: up5(avg * 1.05), avg, limit: c.limit, over, n: sp.length });
+            else if (avg > 0 && sp.every(x => x < c.limit * 0.6) && up5(avg * 1.2) < c.limit * 0.8) out.push({ name: c.name, emoji: c.emoji, kind: 'down', to: up5(avg * 1.2), avg, limit: c.limit, over: 0, n: sp.length });
+        } else if (avg >= 20 && sp.every(x => x > 0)) out.push({ name: c.name, emoji: c.emoji, kind: 'new', to: up5(avg * 1.1), avg, limit: 0, over: 0, n: sp.length });
+    });
+    return out;
+}
+function renderBudgetTips() {
+    const tips = budgetSuggestions();
+    $('budget-tips-card').style.display = tips.length ? 'block' : 'none';
+    $('budget-tips').innerHTML = tips.map(t => `<div class="budget-item" data-name="${esc(t.name)}" data-to="${t.to}"><div class="budget-info"><span><strong>${esc(t.emoji)} ${esc(t.name)}</strong></span><span>${t.kind === 'new' ? 'senza budget' : `budget ${money(t.limit)}`}</span></div>
+        <div class="empty" style="text-align:left">${t.kind === 'up' ? `Spendi in media <strong>${money(round2(t.avg))}</strong> e hai superato il budget in ${t.over} mesi su ${t.n}.`
+            : t.kind === 'down' ? `Spendi in media solo <strong>${money(round2(t.avg))}</strong>: il budget è molto più alto del necessario.` : `Spendi in media <strong>${money(round2(t.avg))}</strong> ogni mese ma non hai un budget.`}</div>
+        <div class="row-actions"><button class="btn-edit" onclick="applyBudgetTip(this.closest('[data-name]').dataset.name, Number(this.closest('[data-name]').dataset.to))">Imposta ${money(t.to)}</button></div></div>`).join('');
+}
+function applyBudgetTip(name, to) {
+    const c = data.categories.Uscita.find(x => x.name === name); if (!c || !(to > 0)) return;
+    removeWithUndo(`Budget di ${name}: ${money(to)}.`, () => { c.limit = to; });
+}
+
+/* ---------- Riepilogo del mese ---------- */
+let summaryMonth = null;
+const MONTH_LONG = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+function monthSummary(y, m) {
+    const cur = monthTotals(y, m), pd = new Date(y, m - 1, 1), prev = monthTotals(pd.getFullYear(), pd.getMonth());
+    const key = `${y}-${pad(m + 1)}`, net = round2(cur.income - cur.expense), rate = cur.income > 0 ? net / cur.income * 100 : null;
+    const txs = data.transactions.filter(t => t.type === 'Uscita' && !t.adjust && localDate(new Date(t.date)).slice(0, 7) === key);
+    const top = Object.entries(cur.byCategory).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const grow = Object.keys(cur.byCategory).map(n => [n, round2(cur.byCategory[n] - (prev.byCategory[n] || 0))]).filter(x => x[1] >= 10).sort((a, b) => b[1] - a[1])[0];
+    const over = data.categories.Uscita.filter(c => c.limit > 0 && (cur.byCategory[c.name] || 0) > effectiveLimit(c, y, m)).map(c => `${c.name} (${money(cur.byCategory[c.name])} su ${money(effectiveLimit(c, y, m))})`);
+    const biggest = [...txs].sort((a, b) => b.amount - a.amount)[0];
+    const now = new Date(), last = (y === now.getFullYear() && m === now.getMonth()) ? now.getDate() : daysInMonth(y, m);
+    const spentDays = new Set(txs.map(t => localDate(new Date(t.date)))), quiet = last - [...spentDays].filter(d => Number(d.slice(8)) <= last).length;
+    const lines = [`📅 Riepilogo di ${MONTH_LONG[m]} ${y}`,
+        `Entrate ${money(cur.income)} • Uscite ${money(cur.expense)} • Netto ${money(net)}${rate !== null ? ` (risparmio ${rate.toFixed(0)}%)` : ''}`];
+    if (prev.expense > 0) { const d = round2(cur.expense - prev.expense); lines.push(`Rispetto a ${MONTH_LONG[pd.getMonth()]}: uscite ${d > 0 ? '+' : d < 0 ? '−' : ''}${money(Math.abs(d))} (${(d / prev.expense * 100).toFixed(0)}%)`); }
+    if (top.length) lines.push('Le spese maggiori: ' + top.map(([n, v]) => `${n} ${money(v)}`).join(', '));
+    if (grow) lines.push(`Aumento maggiore: ${grow[0]} (+${money(grow[1])})`);
+    if (biggest) lines.push(`Spesa singola più alta: ${biggest.desc || biggest.category} ${money(biggest.amount)} (${fmtDate(new Date(biggest.date))})`);
+    lines.push(`Giorni senza spese: ${quiet} su ${last}`);
+    lines.push(over.length ? `Budget superati: ${over.join('; ')}` : 'Nessun budget superato 👏');
+    return { lines, empty: !cur.income && !cur.expense };
+}
+function openMonthSummary(y, m) {
+    const now = new Date(); if (y === undefined) { const p = new Date(now.getFullYear(), now.getMonth() - (now.getDate() <= 7 ? 1 : 0), 1); y = p.getFullYear(); m = p.getMonth(); }
+    summaryMonth = { y, m }; closeSidebar();
+    const r = monthSummary(y, m), next = new Date(y, m + 1, 1), isCurrent = y === now.getFullYear() && m === now.getMonth();
+    openModal('📅 Riepilogo del mese', `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <button type="button" class="btn-edit" aria-label="Mese precedente" onclick="openMonthSummary(${new Date(y, m - 1, 1).getFullYear()}, ${new Date(y, m - 1, 1).getMonth()})">◀</button>
+        <strong>${MONTH_LONG[m]} ${y}</strong>
+        <button type="button" class="btn-edit" aria-label="Mese successivo" ${isCurrent ? 'disabled' : ''} onclick="openMonthSummary(${next.getFullYear()}, ${next.getMonth()})">▶</button></div>
+        ${r.empty ? '<p class="empty">Nessun movimento in questo mese.</p>' : r.lines.slice(1).map(l => `<p style="font-size:0.82rem;line-height:1.45;margin:6px 0">${esc(l)}</p>`).join('')}
+        ${r.empty ? '' : '<button type="button" id="sum-share">📤 Condividi</button>'}`);
+    const b = $('sum-share');
+    if (b) b.onclick = async () => {
+        const text = r.lines.join('\n');
+        try { if (navigator.share) await navigator.share({ title: r.lines[0], text }); else { await navigator.clipboard.writeText(text); showToast('Riepilogo copiato.'); } }
+        catch (e) { if (e && e.name !== 'AbortError') showToast('Condivisione non riuscita.'); }
+    };
+}
+const prevMonthKey = () => { const d = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1); return { y: d.getFullYear(), m: d.getMonth(), key: `${d.getFullYear()}-${pad(d.getMonth() + 1)}` }; };
+function renderSummaryBanner() {
+    const p = prevMonthKey(), t = monthTotals(p.y, p.m);
+    let seen = ''; try { seen = localStorage.getItem('smart_budget_summary_seen') || ''; } catch {}
+    const show = new Date().getDate() <= 7 && seen !== p.key && (t.income || t.expense);
+    $('summary-banner').style.display = show ? 'block' : 'none';
+    if (show) $('summary-banner-month').textContent = MONTH_LONG[p.m];
+}
+function dismissSummaryBanner() { try { localStorage.setItem('smart_budget_summary_seen', prevMonthKey().key); } catch {} renderSummaryBanner(); }
+function openMonthSummaryFromBanner() { const p = prevMonthKey(); dismissSummaryBanner(); openMonthSummary(p.y, p.m); }
+
+/* ---------- Controllo dati ---------- */
+function integrityIssues() {
+    const out = [], names = data.accounts.map(a => a.name), has = n => names.includes(n);
+    const mains = data.accounts.filter(a => a.isMain).length;
+    if (data.accounts.length && mains !== 1) out.push({ level: 'warn', msg: mains ? 'Più conti sono segnati come principali.' : 'Nessun conto principale.', fix: () => data.accounts.forEach((a, i) => a.isMain = i === 0) });
+    const dupNames = names.filter((n, i) => names.indexOf(n) !== i);
+    if (dupNames.length) out.push({ level: 'err', msg: `Conti con lo stesso nome: ${[...new Set(dupNames)].join(', ')}. Rinominane uno dalla scheda Patrimonio.` });
+    const missing = {};
+    data.transactions.forEach(t => (t.type === 'Giroconto' ? [t.fromAccount, t.toAccount] : [t.accountName]).forEach(n => { if (!has(n) && !/eliminat/i.test(n)) missing[n] = (missing[n] || 0) + 1; }));
+    Object.entries(missing).forEach(([n, c]) => out.push({ level: 'warn', msg: `${c} movimenti fanno riferimento al conto «${n}» che non esiste più.` }));
+    const catMissing = new Map();
+    const noteCat = (type, name) => { if (name && name !== UNSORTED && !data.categories[type]?.some(c => c.name === name)) catMissing.set(`${type}|${name}`, [type, name]); };
+    data.transactions.forEach(t => { if (t.type !== 'Giroconto' && !t.adjust) noteCat(t.type, t.category); });
+    data.recurring.forEach(r => { if (r.type !== 'Giroconto') noteCat(r.type, r.category); });
+    if (catMissing.size) out.push({ level: 'warn', msg: `Categorie usate ma non presenti nell’elenco: ${[...catMissing.values()].map(x => x[1]).join(', ')}.`,
+        fix: () => catMissing.forEach(([type, name]) => data.categories[type].push({ name, limit: 0, emoji: '🏷️', fixed: false })) });
+    const ids = new Map(); data.transactions.forEach(t => ids.set(t.id, (ids.get(t.id) || 0) + 1));
+    const dupIds = [...ids].filter(([, c]) => c > 1);
+    if (dupIds.length) out.push({ level: 'err', msg: `${dupIds.length} movimenti con identificativo duplicato (rischio di eliminare quello sbagliato).`,
+        fix: () => { const seen = new Set(); data.transactions.forEach(t => { if (seen.has(t.id)) t.id = newId(); seen.add(t.id); }); } });
+    data.recurring.forEach(r => { const ns = r.type === 'Giroconto' ? [r.fromAccount, r.toAccount] : [r.accountName]; if (ns.some(n => !has(n))) out.push({ level: 'warn', msg: `Il promemoria «${r.desc}» usa un conto che non esiste.` }); });
+    const od = data.recurring.filter(r => (fromYMD(localDate()) - fromYMD(r.nextDate)) / 86400000 > 45);
+    od.forEach(r => out.push({ level: 'info', msg: `Il promemoria «${r.desc}» è scaduto da più di 45 giorni (${fmtDate(fromYMD(r.nextDate))}).` }));
+    const badMap = Object.entries(data.cardMap).filter(([, a]) => !has(a));
+    if (badMap.length) out.push({ level: 'info', msg: `${badMap.length} carte associate a conti che non esistono più.`, fix: () => badMap.forEach(([k]) => delete data.cardMap[k]) });
+    const badJars = data.jars.filter(j => j.accountName && !has(j.accountName));
+    if (badJars.length) out.push({ level: 'warn', msg: `Salvadanai collegati a conti che non esistono: ${badJars.map(j => j.name).join(', ')}.`, fix: () => badJars.forEach(j => j.accountName = '') });
+    const badPend = data.pending.filter(p => !has(p.accountName));
+    if (badPend.length) out.push({ level: 'info', msg: `${badPend.length} movimenti da confermare puntano a un conto che non esiste.`, fix: () => badPend.forEach(p => p.accountName = (data.accounts.find(a => a.isMain) || data.accounts[0])?.name || '') });
+    const far = data.transactions.filter(t => (new Date(t.date) - Date.now()) / 86400000 > 400);
+    if (far.length) out.push({ level: 'warn', msg: `${far.length} movimenti hanno una data a più di un anno nel futuro.` });
+    const zero = data.transactions.filter(t => !(t.amount > 0));
+    if (zero.length) out.push({ level: 'warn', msg: `${zero.length} movimenti con importo nullo o negativo.` });
+    return out;
+}
+function openIntegrity() {
+    closeSidebar();
+    const issues = integrityIssues(), fixable = issues.some(i => i.fix);
+    const icon = { err: '❌', warn: '⚠️', info: 'ℹ️' };
+    openModal('🩺 Controllo dati', issues.length ? `${issues.map(i => `<p style="font-size:0.8rem;line-height:1.4;margin:6px 0">${icon[i.level]} ${esc(i.msg)}</p>`).join('')}
+        ${fixable ? '<button type="button" id="integrity-fix">🔧 Ripara quello che si può</button>' : ''}`
+        : '<p class="empty">✅ Nessun problema trovato: conti, categorie e promemoria sono coerenti.</p>');
+    const b = $('integrity-fix');
+    if (b) b.onclick = () => { removeWithUndo('Dati riparati.', () => issues.forEach(i => i.fix && i.fix())); closeQuickModal(); };
+}
+function integrityToast() {
+    if (locked) return;
+    const n = integrityIssues().filter(i => i.level !== 'info').length;
+    if (n) showToast(`⚠️ Controllo dati: ${n} ${n === 1 ? 'segnalazione' : 'segnalazioni'}. Vedi il menu → 🩺 Controllo dati.`);
 }
 
 /* ---------- Riconciliazione ---------- */
@@ -2916,6 +3137,7 @@ if (userSecurityPin) showLock();
 if (locked) showVaultLock(true);
 wireVault(); initA11y(); initSwipe();
 persist(); renderApp();
+setTimeout(integrityToast, 2500);
 migratePin().then(openPending);
 initServiceWorker();
 initStorage();
