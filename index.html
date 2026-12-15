@@ -1215,21 +1215,27 @@ async function enableEncryption(password) {
         return false;
     }
 }
-function showVaultLock() {
+let faceBusy = false;
+async function autoFaceId() {
+    if (!vault?.passkey || !locked || faceBusy || document.visibilityState !== 'visible') return;
+    faceBusy = true;
+    try { if (!(await unlockWithPasskey())) $('vault-error').textContent = ''; } finally { faceBusy = false; }
+}
+function showVaultLock(auto) {
     closeSidebar(); closeQuickModal();
     $('vault-lock-screen').style.display = 'flex';
     $('vault-password').value = ''; $('vault-error').textContent = '';
     $('vault-faceid').style.display = vault?.passkey ? '' : 'none';
-    setTimeout(() => $('vault-password').focus(), 300);
+    if (auto && vault?.passkey) setTimeout(autoFaceId, 350); else setTimeout(() => $('vault-password').focus(), 300);
 }
-async function lockVault() {
+async function lockVault(auto) {
     if (!vault || locked) return;
     await vaultQueue;
     vaultKey = null; locked = true; imp = null;
     data = defaultData(); savingsSettings = { ...defaultPlan };
     $('fab-modal-content').innerHTML = '';
     $('search-transaction').value = '';
-    renderApp(); showVaultLock();
+    renderApp(); showVaultLock(auto === true);
 }
 async function loadFromVault() {
     if (vault.data) {
@@ -2747,7 +2753,7 @@ applyTheme();
 fillPlanForm();
 $('account-form').addEventListener('submit', submitAccount);
 if (userSecurityPin) showLock();
-if (locked) showVaultLock();
+if (locked) showVaultLock(true);
 wireVault(); initA11y(); initSwipe();
 persist(); renderApp();
 migratePin().then(openPending);
@@ -2757,7 +2763,7 @@ checkRecurringNotifications();
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); if (mirrorEnabled) flushMirror(); return; }
-    if (vault && !locked && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) { lockVault(); return; }
+    if (vault && !locked && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) { lockVault(true); return; }
     if (locked) return;
     if (userSecurityPin && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) showLock();
     renderApp(); checkRecurringNotifications();
