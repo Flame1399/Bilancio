@@ -576,7 +576,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.0</span>
+            <span class="app-version-tag">Versione v3.1</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -586,7 +586,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.0</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.1</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -650,6 +650,12 @@
             <div id="pending-list"></div>
         </div>
 
+                <div class="card" id="today-card" style="display: none;">
+            <h2>🎯 Oggi puoi spendere</h2>
+            <div id="today-amount" style="font-size: 1.7rem; font-weight: 800; margin: 2px 0 4px;">—</div>
+            <p id="today-detail" style="font-size: 0.78rem; color: var(--text-light); line-height: 1.4;"></p>
+        </div>
+
         <div class="card" id="templates-card"><h2><span>⚡ Modelli rapidi</span><button class="btn-edit" id="tpl-manage" onclick="toggleTemplateEdit()">Gestisci</button></h2><div id="templates-list" class="chips"></div></div>
 
         <div class="card" style="background: linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(16,185,129,0.08) 100%);">
@@ -703,6 +709,28 @@
                 </div>
             </div>
 
+            <div class="chips" id="quick-ranges" style="margin-bottom: 6px;">
+                <button type="button" class="chip" onclick="setRange('month')">Questo mese</button>
+                <button type="button" class="chip" onclick="setRange('prev')">Mese scorso</button>
+                <button type="button" class="chip" onclick="setRange('30')">Ultimi 30 giorni</button>
+                <button type="button" class="chip" onclick="setRange('year')">Quest’anno</button>
+            </div>
+            <details id="adv-filters" style="margin-bottom: 8px;">
+                <summary class="empty" style="cursor: pointer; text-align: left;">Filtri avanzati</summary>
+                <div class="filter-bar" style="margin-top: 6px;">
+                    <select id="filter-category" onchange="onFilterChange()" aria-label="Categoria"><option value="ALL">Tutte le categorie</option></select>
+                    <select id="filter-sort" onchange="onFilterChange()" aria-label="Ordinamento">
+                        <option value="new">Più recenti</option><option value="old">Meno recenti</option>
+                        <option value="big">Importo più alto</option><option value="small">Importo più basso</option>
+                    </select>
+                    <input type="number" id="filter-min" inputmode="decimal" step="0.01" min="0" placeholder="Importo da €" oninput="onFilterChange()" aria-label="Importo minimo">
+                    <input type="number" id="filter-max" inputmode="decimal" step="0.01" min="0" placeholder="Importo fino a €" oninput="onFilterChange()" aria-label="Importo massimo">
+                </div>
+            </details>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <div id="filter-count" class="empty" style="text-align: left; flex: 1;"></div>
+                <button type="button" class="btn-edit" id="filter-reset" onclick="resetFilters()" style="display: none;">✖ Azzera filtri</button>
+            </div>
             <div id="filter-summary" class="empty"></div>
             <div class="transaction-list" id="transaction-list"></div>
         </div>
@@ -858,6 +886,11 @@
     </div>
 
     <div id="tab-recurring" class="tab-content">
+        <div class="card" id="subs-card">
+            <h2>💳 Abbonamenti e spese fisse</h2>
+            <div id="subs-summary"></div>
+            <div id="subs-list"></div>
+        </div>
         <div class="card">
             <h2>I tuoi Promemoria Ricorrenti</h2>
             <div class="analytics-report-banner" style="margin-bottom: 10px; font-size: 0.72rem;">
@@ -1001,7 +1034,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -2029,6 +2062,98 @@ function forecast(now = new Date()) {
     return { daily, expense, balance: round2(cur.income + inInc - expense), upcoming: round2(inExp), unknown };
 }
 
+const FREQ_PER_MONTH = { Giornaliera: 365 / 12, Settimanale: 52 / 12, Mensile: 1, Trimestrale: 1 / 3, Semestrale: 1 / 6, Annuale: 1 / 12 };
+const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+// Scadenze ricorrenti da oggi a fine mese (le scadute contano come "oggi")
+function upcomingEvents(now = new Date()) {
+    const end = localDate(new Date(now.getFullYear(), now.getMonth(), daysInMonth(now.getFullYear(), now.getMonth()), 12)), today = localDate(now);
+    const ev = []; let unknown = 0;
+    data.recurring.forEach(r => {
+        if (r.type === 'Giroconto') return;
+        let d = r.nextDate;
+        for (let i = 0; d <= end && i < 400; i++) {
+            if (!(r.amount > 0)) unknown++; else ev.push({ date: d < today ? today : d, delta: r.type === 'Entrata' ? r.amount : -r.amount, desc: r.desc });
+            d = calculateNextDueDate(d, r.frequency, r.anchorDay);
+        }
+    });
+    return { ev, unknown };
+}
+// Ritmo medio delle spese variabili negli ultimi 60 giorni (stabile anche a inizio mese)
+function dailyRate(now = new Date()) {
+    const fixed = new Set(data.categories.Uscita.filter(c => c.fixed).map(c => c.name)), today = localDate(now);
+    const from = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 59, 12));
+    const list = data.transactions.filter(t => t.type === 'Uscita' && !t.recurringId && !t.adjust && !fixed.has(t.category));
+    if (!list.length) return 0;
+    const dates = data.transactions.map(t => localDate(new Date(t.date))).sort();
+    const first = dates[0] > from ? dates[0] : from;
+    const span = Math.max(7, Math.round((fromYMD(today) - fromYMD(first)) / 86400000) + 1);
+    const sum = list.filter(t => { const d = localDate(new Date(t.date)); return d >= from && d <= today; }).reduce((a, t) => a + t.amount, 0);
+    return sum / span;
+}
+function projectBalance(now = new Date()) {
+    const y = now.getFullYear(), m = now.getMonth(), days = daysInMonth(y, m), rate = dailyRate(now), { ev, unknown } = upcomingEvents(now);
+    let bal = total(), min = bal, minDate = localDate(now);
+    for (let d = now.getDate(); d <= days; d++) {
+        const key = localDate(new Date(y, m, d, 12));
+        if (d > now.getDate()) bal -= rate;
+        ev.filter(e => e.date === key).forEach(e => bal += e.delta);
+        if (bal < min) { min = bal; minDate = key; }
+    }
+    return { end: round2(bal), min: round2(min), minDate, rate, unknown };
+}
+function todayBudget(now = new Date()) {
+    const y = now.getFullYear(), m = now.getMonth(), left = daysInMonth(y, m) - now.getDate() + 1, today = localDate(now);
+    const s = monthTotals(y, m), todays = data.transactions.filter(t => t.type === 'Uscita' && !t.adjust && !t.recurringId && localDate(new Date(t.date)) === today);
+    const cats = data.categories.Uscita.filter(c => !c.fixed && c.limit > 0);
+    if (cats.length) {
+        let pool = 0, spent = 0, over = 0;
+        cats.forEach(c => {
+            const sp = todays.filter(t => t.category === c.name).reduce((a, t) => a + t.amount, 0), lim = effectiveLimit(c, y, m), tot = s.byCategory[c.name] || 0;
+            pool += Math.max(0, lim - (tot - sp)); spent += sp; if (tot > lim) over++;
+        });
+        const per = pool / left;
+        return { mode: 'budget', per: round2(per), left: round2(per - spent), spent: round2(spent), pool: round2(pool), days: left, over };
+    }
+    const { ev } = upcomingEvents(now), spent = todays.reduce((a, t) => a + t.amount, 0);
+    const avail = total() + ev.reduce((a, e) => a + e.delta, 0) + spent, per = Math.max(0, avail) / left;
+    return { mode: 'cash', per: round2(per), left: round2(per - spent), spent: round2(spent), pool: round2(avail), days: left, over: 0 };
+}
+function renderToday() {
+    const card = $('today-card');
+    if (!data.accounts.length) { card.style.display = 'none'; return; }
+    const t = todayBudget(); card.style.display = 'block';
+    const el = $('today-amount'); el.textContent = t.left >= 0 ? money(t.left) : `− ${money(Math.abs(t.left))}`;
+    el.style.color = t.left < 0 ? 'var(--danger)' : t.left < t.per * 0.25 ? 'var(--warning)' : 'var(--success)';
+    $('today-detail').innerHTML = (t.left < 0 ? `Hai superato il limite di oggi. ` : `Ti restano per oggi. `)
+        + `Spesa giornaliera sostenibile <strong>${money(t.per)}</strong> (già spesi oggi ${money(t.spent)}). `
+        + (t.mode === 'budget' ? `Calcolato sui budget delle spese variabili: ${money(t.pool)} ancora disponibili per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}.${t.over ? ` ${t.over} ${t.over === 1 ? 'categoria ha' : 'categorie hanno'} già superato il budget.` : ''}`
+            : `Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese (${money(t.pool)} per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}).`);
+}
+function renderSubscriptions() {
+    const items = data.recurring.filter(r => r.type === 'Uscita'), fixedList = items.filter(r => r.amount > 0), variable = items.length - fixedList.length;
+    $('subs-card').style.display = items.length ? 'block' : 'none';
+    if (!items.length) return;
+    const monthly = r => r.amount * (FREQ_PER_MONTH[r.frequency] || 1);
+    const total = fixedList.reduce((a, r) => a + monthly(r), 0);
+    const in30 = fixedList.reduce((a, r) => {
+        const limit = localDate(new Date(Date.now() + 30 * 86400000)); let d = r.nextDate, n = 0;
+        for (let i = 0; d <= limit && i < 400; i++) { n += r.amount; d = calculateNextDueDate(d, r.frequency, r.anchorDay); }
+        return a + n;
+    }, 0);
+    $('subs-summary').innerHTML = `<div class="budget-info"><span>Costo mensile equivalente</span><strong>${money(round2(total))}</strong></div>
+        <div class="budget-info"><span>Costo annuo</span><strong>${money(round2(total * 12))}</strong></div>
+        <div class="budget-info"><span>Da pagare nei prossimi 30 giorni</span><strong>${money(round2(in30))}</strong></div>
+        ${variable ? `<p class="empty" style="text-align:left">${variable} ${variable === 1 ? 'scadenza a importo variabile non inclusa' : 'scadenze a importo variabile non incluse'}.</p>` : ''}`;
+    const change = r => {
+        const hist = data.transactions.filter(t => t.recurringId === r.id).sort((a, b) => new Date(a.date) - new Date(b.date));
+        if (hist.length < 2) return '';
+        const d = round2(hist[hist.length - 1].amount - hist[hist.length - 2].amount);
+        return d === 0 ? '' : ` <span style="color:${d > 0 ? 'var(--danger)' : 'var(--success)'}">${d > 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} dall’ultima volta</span>`;
+    };
+    $('subs-list').innerHTML = [...fixedList].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${money(r.amount)}</span></div>
+        <div class="empty" style="text-align:left">≈ ${money(round2(monthly(r)))}/mese • ${money(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r)}</div></div>`).join('');
+}
+
 function renderAnalytics() {
     const ys = $('analytics-year'), now = new Date();
     const years = new Set([now.getFullYear(), ...data.transactions.map(t => new Date(t.date).getFullYear())]);
@@ -2073,15 +2198,41 @@ function renderTagAnalytics() {
 function filterByTag(tag) { $('search-transaction').value = tag; visibleCount = PAGE; switchTab('transactions'); renderTransactions(); }
 
 /* ---------- Elenchi ---------- */
+function filtersActive() {
+    return ['filter-type', 'filter-account', 'filter-category'].some(i => $(i).value !== 'ALL') || $('filter-sort').value !== 'new'
+        || ['search-transaction', 'filter-date-from', 'filter-date-to', 'filter-min', 'filter-max'].some(i => $(i).value.trim() !== '');
+}
 function filteredTransactions() {
-    const type = $('filter-type').value, acc = $('filter-account').value, q = $('search-transaction').value.trim().toLowerCase();
+    const type = $('filter-type').value, acc = $('filter-account').value, cat = $('filter-category').value, sort = $('filter-sort').value;
+    const words = $('search-transaction').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const from = $('filter-date-from').value, to = $('filter-date-to').value;
-    return data.transactions.filter(t => {
+    const min = parseFloat($('filter-min').value), max = parseFloat($('filter-max').value);
+    const out = data.transactions.filter(t => {
         const day = localDate(new Date(t.date));
+        const hay = `${t.desc} ${t.category || ''} ${t.accountName || ''} ${t.fromAccount || ''} ${t.toAccount || ''}`.toLowerCase();
         return (type === 'ALL' || t.type === type) && (acc === 'ALL' || [t.accountName, t.fromAccount, t.toAccount].includes(acc))
-            && (!q || t.desc.toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q))
-            && (!from || day >= from) && (!to || day <= to);
+            && (cat === 'ALL' || t.category === cat) && words.every(w => hay.includes(w))
+            && (!from || day >= from) && (!to || day <= to)
+            && (!(min > 0) || t.amount >= min) && (!(max > 0) || t.amount <= max);
     });
+    if (sort === 'old') out.sort((a, b) => new Date(a.date) - new Date(b.date));
+    else if (sort === 'big') out.sort((a, b) => b.amount - a.amount);
+    else if (sort === 'small') out.sort((a, b) => a.amount - b.amount);
+    return out;
+}
+function setRange(kind) {
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const r = { month: [new Date(y, m, 1), new Date(y, m + 1, 0)], prev: [new Date(y, m - 1, 1), new Date(y, m, 0)],
+        '30': [new Date(y, m, now.getDate() - 29), now], year: [new Date(y, 0, 1), new Date(y, 11, 31)] }[kind];
+    $('filter-date-from').value = localDate(new Date(r[0].getFullYear(), r[0].getMonth(), r[0].getDate(), 12));
+    $('filter-date-to').value = localDate(new Date(r[1].getFullYear(), r[1].getMonth(), r[1].getDate(), 12));
+    onFilterChange();
+}
+function resetFilters() {
+    ['filter-type', 'filter-account', 'filter-category'].forEach(i => $(i).value = 'ALL');
+    $('filter-sort').value = 'new';
+    ['search-transaction', 'filter-date-from', 'filter-date-to', 'filter-min', 'filter-max'].forEach(i => $(i).value = '');
+    onFilterChange();
 }
 function onFilterChange() { visibleCount = PAGE; renderTransactions(); }
 function showMore() { visibleCount += PAGE; renderTransactions(); }
@@ -2089,9 +2240,14 @@ function renderTransactions() {
     const sel = $('filter-account'), current = sel.value;
     sel.innerHTML = '<option value="ALL">Tutti i Conti</option>' + options(data.accounts.map(a => a.name), current);
     if (!sel.value) sel.value = 'ALL';
+    const catSel = $('filter-category'), curCat = catSel.value;
+    const catNames = [...new Set([...data.categories.Uscita, ...data.categories.Entrata].map(c => c.name))].sort((a, b) => a.localeCompare(b, 'it'));
+    catSel.innerHTML = '<option value="ALL">Tutte le categorie</option>' + options(catNames, curCat);
+    if (!catSel.value) catSel.value = 'ALL';
     const all = filteredTransactions();
     const sum = type => all.filter(t => t.type === type && !t.adjust).reduce((s, t) => s + t.amount, 0);
-    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${money(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong>`;
+    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${money(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong> • Netto <strong>${money(round2(sum('Entrata') - sum('Uscita')))}</strong>`;
+    $('filter-reset').style.display = filtersActive() ? '' : 'none';
     const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
     $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
         const transfer = t.type === 'Giroconto', kind = t.type.toLowerCase(), sign = transfer ? '' : t.type === 'Entrata' ? '+' : '-';
@@ -2127,6 +2283,10 @@ function renderDashboard() {
     $('net-worth').textContent = money(total()); $('monthly-income').textContent = money(s.income);
     $('monthly-expense').textContent = money(s.expense); $('monthly-flow').textContent = money(flow);
     $('end-month-prediction-text').innerHTML = `Spese variabili: circa ${money(f.daily)}/giorno. Spesa stimata a fine mese <strong>${money(f.expense)}</strong> (incluse ricorrenti in arrivo: ${money(f.upcoming)}), flusso netto previsto <strong style="color:${f.balance >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(f.balance)}</strong>.${f.unknown ? ` Non incluse ${f.unknown} scadenze a importo variabile.` : ''}`;
+    const pj = projectBalance(now);
+    $('end-month-prediction-text').innerHTML += ` Saldo previsto a fine mese su tutti i conti: <strong style="color:${pj.end >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(pj.end)}</strong>.`
+        + (pj.min < 0 ? ` <strong style="color:var(--danger)">⚠️ Il saldo potrebbe scendere sotto zero intorno al ${fmtDate(fromYMD(pj.minDate))} (minimo ${money(pj.min)}).</strong>` : '');
+    renderToday();
     const rate = s.income > 0 ? flow / s.income * 100 : 0;
     $('advice-text').textContent = !s.income && !s.expense ? 'Nessuna transazione questo mese.' : flow < 0 ? '⚠️ Uscite superiori alle entrate!' : rate >= 20 ? `🌟 Risparmiato il ${rate.toFixed(1)}% questo mese.` : 'Gestione stabile.';
     $('budget-alerts-container').innerHTML = data.categories.Uscita.filter(c => c.limit > 0 || s.byCategory[c.name] > 0).map(c => {
@@ -2156,7 +2316,7 @@ function renderBackupNotice() {
 function renderApp() {
     renderBackupNotice();
     ['eye-btn', 'eye-accounts-btn', 'eye-trans-btn'].forEach(i => $(i).textContent = hideAccounts ? '🙈' : '👁️');
-    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
+    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
 }
 
 /* ---------- Backup ---------- */
