@@ -58,6 +58,7 @@
         }
 
         body {
+            overflow-x: visible;   /* con hidden la barra fissa in alto non resterebbe ferma */
             max-width: 600px;
             margin: 0 auto;
             padding: 14px;
@@ -149,7 +150,9 @@
 
         header {
             display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 18px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); position: relative;
+            margin-bottom: 10px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 8px;
+            position: sticky; top: 0; z-index: 90; background: var(--bg);
+            box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);   /* barra fissa a tutta larghezza */
         }
         .header-title-area { text-align: center; flex-grow: 1; }
         header h1 {
@@ -580,9 +583,10 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.6</span>
+            <span class="app-version-tag">Versione v3.7</span>
         </div>
         <div class="header-actions">
+            <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
         </div>
     </header>
@@ -590,7 +594,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.6</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.7</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -633,7 +637,6 @@
             <div class="stat-box">
                 <h3>
                     Patrimonio Netto
-                    <button class="eye-toggle-btn" onclick="toggleAccountsVisibility()" id="eye-btn" title="Mostra/Nascondi">👁️</button>
                 </h3>
                 <div class="value patrimony" id="net-worth">€ 0.00</div>
             </div>
@@ -694,7 +697,6 @@
         <div class="card">
             <h2>
                 <span>Ultime Operazioni</span>
-                <button class="eye-toggle-btn" onclick="toggleAccountsVisibility()" id="eye-trans-btn" title="Mostra/Nascondi Saldi">👁️</button>
             </h2>
             <div class="filter-bar">
                 <select id="filter-type" onchange="onFilterChange()">
@@ -773,7 +775,6 @@
         <div class="card">
             <h2>
                 <span>I tuoi Asset</span>
-                <button class="eye-toggle-btn" onclick="toggleAccountsVisibility()" id="eye-accounts-btn" title="Mostra/Nascondi Conti">👁️</button>
             </h2>
             <div id="account-list"></div>
         </div>
@@ -1054,7 +1055,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1204,7 +1205,9 @@ if (data.accounts.length && !data.accounts.some(a => a.isMain)) data.accounts[0]
 const defaultPlan = { salary: 1800, rule: '50-30-20', target: 6000, months: 12 };
 let savingsSettings = { ...defaultPlan, ...(readJSON(KEY_PLAN) || {}) };
 let userSecurityPin = localStorage.getItem(KEY_PIN);
-let hideAccounts = !!readJSON('smart_budget_hide_acc');
+// Gli importi sensibili sono nascosti a ogni avvio (non si ricorda la scelta)
+let hideAccounts = true;
+try { localStorage.removeItem('smart_budget_hide_acc'); } catch {}
 const storedTheme = localStorage.getItem('smart_budget_theme');
 let currentTheme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 let pieChart, barChart, jarsChart, netChart, visibleCount = PAGE, simTouched = false, undoSnapshot = null, toastTimer;
@@ -1587,7 +1590,6 @@ function applyTheme() {
 }
 function toggleAccountsVisibility() {
     hideAccounts = !hideAccounts;
-    localStorage.setItem('smart_budget_hide_acc', JSON.stringify(hideAccounts));
     renderApp();
 }
 function toggleFabMenu(e) { e?.stopPropagation(); $('fab-container').classList.toggle('active'); }
@@ -2347,7 +2349,8 @@ function renderBackupNotice() {
 }
 function renderApp() {
     renderBackupNotice();
-    ['eye-btn', 'eye-accounts-btn', 'eye-trans-btn'].forEach(i => $(i).textContent = hideAccounts ? '🙈' : '👁️');
+    const eye = $('eye-btn'); eye.textContent = hideAccounts ? '🙈' : '👁️';
+    eye.setAttribute('aria-pressed', String(hideAccounts)); eye.setAttribute('aria-label', hideAccounts ? 'Mostra gli importi' : 'Nascondi gli importi');
     renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderShared(); renderBudgetTips(); renderSummaryBanner(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
 }
 
@@ -2660,7 +2663,7 @@ function lockZoom() {
 function initA11y() {
     lockZoom();
     const set = (sel, attrs) => document.querySelectorAll(sel).forEach(el => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)));
-    set('.menu-btn', { 'aria-label': 'Apri il menu' }); set('.theme-btn', { 'aria-label': 'Cambia tema' }); set('.sidebar-close', { 'aria-label': 'Chiudi' });
+    set('.menu-btn', { 'aria-label': 'Apri il menu' }); set('#theme-toggle-icon', { 'aria-label': 'Cambia tema' }); set('.sidebar-close', { 'aria-label': 'Chiudi' });
     set('.eye-toggle-btn', { 'aria-label': 'Mostra o nascondi gli importi' }); set('#fab-main-btn', { 'aria-label': 'Aggiungi', 'aria-haspopup': 'true' });
     set('#toast-container', { role: 'status', 'aria-live': 'polite' }); set('#fab-modal', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fab-modal-title' });
     set('#sidebar', { 'aria-label': 'Menu principale' }); set('.pin-digit', { 'aria-label': 'Cifra del PIN' }); set('#sim-range-input', { 'aria-label': 'Risparmio mensile simulato' });
