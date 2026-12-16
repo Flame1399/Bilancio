@@ -282,13 +282,13 @@
         input[type="date"] { display: block; min-height: 40px; }
         input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
 
-        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn) {
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item) {
             width: 100%; padding: 10px; background-color: var(--primary); color: white;
             border: none; border-radius: var(--radius-md); font-size: 0.88rem; font-weight: 700;
             cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
             pointer-events: auto;
         }
-        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):hover {
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item):hover {
             background-color: var(--primary-hover);
         }
 
@@ -539,6 +539,182 @@
         /* Niente zoom accidentale: pizzico e doppio tocco disattivati, campi a 16px (iOS altrimenti ingrandisce la pagina al focus) */
         html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
+
+        /* =====================================================================
+           Rifinitura grafica (v3.8): stesse funzioni, aspetto più pulito.
+           Superfici piene al posto delle trasparenze, gerarchia dei testi più chiara,
+           numeri allineati, elenchi leggeri, menu con voce attiva evidente.
+           ===================================================================== */
+        :root {
+            --bg: #0a0e1a; --card-bg: #121a2b; --card-border: rgba(255, 255, 255, 0.07); --input-bg: #0d1424;
+            --text: #f1f5f9; --text-light: #94a3b8;
+            --radius-lg: 18px; --radius-md: 12px; --radius-sm: 8px;
+            --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 28px -14px rgba(0, 0, 0, 0.7);
+            --primary-soft: rgba(99, 102, 241, 0.14);
+        }
+        [data-theme="light"] {
+            --bg: #f3f5fa; --card-bg: #ffffff; --card-border: rgba(15, 23, 42, 0.08); --input-bg: #f5f7fb;
+            --text: #0f172a; --text-light: #5b6b82;
+            --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 26px -16px rgba(15, 23, 42, 0.22);
+            --primary-soft: rgba(99, 102, 241, 0.1);
+        }
+        body { font-size: 15px; line-height: 1.4; }
+        .value, .transaction-amount, .account-balance-area, .budget-info, .recurring-compact-amount, #today-amount,
+        .year-table, .imp-amt, .stat-box, .jar-meta { font-variant-numeric: tabular-nums; }
+
+        /* intestazione */
+        header h1 { font-size: 1.3rem; letter-spacing: -0.4px; }
+        .app-version-tag { background: none; border: none; font-size: 0.62rem; padding: 0; opacity: 0.65; margin-top: 0; }
+        .menu-btn, .theme-btn { width: 40px; height: 40px; border-radius: 14px; box-shadow: none; background: var(--card-bg); backdrop-filter: none; }
+        .menu-btn:hover, .theme-btn:hover { transform: none; }
+
+        /* schede */
+        .card { background: var(--card-bg); backdrop-filter: none; box-shadow: var(--shadow-card); padding: 16px; margin-bottom: 14px; border-radius: var(--radius-lg); }
+        h2 { font-size: 1rem; letter-spacing: -0.01em; margin-bottom: 12px; }
+        label { font-size: 0.72rem; letter-spacing: 0.01em; }
+        .empty { line-height: 1.45; }
+
+        /* riquadri numerici: il patrimonio è in evidenza */
+        .dashboard-grid { gap: 10px; }
+        .stat-box { background: var(--card-bg); backdrop-filter: none; box-shadow: var(--shadow-card); padding: 14px 10px; border-radius: var(--radius-lg); }
+        .stat-box h3 { font-size: 0.64rem; letter-spacing: 0.6px; margin-bottom: 6px; }
+        .stat-box .value { font-size: 1.2rem; letter-spacing: -0.4px; }
+        .dashboard-grid .stat-box:first-child { grid-column: 1 / -1; padding: 18px 12px; background: linear-gradient(160deg, var(--primary-soft), var(--card-bg) 70%); }
+        .dashboard-grid .stat-box:first-child .value { font-size: 1.9rem; }
+        #today-amount { font-size: 2rem !important; letter-spacing: -0.5px; }
+
+        /* campi e pulsanti */
+        input, select { height: 44px; background: var(--input-bg); backdrop-filter: none; border-radius: var(--radius-md); }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item) {
+            padding: 12px; border-radius: var(--radius-md); box-shadow: none; letter-spacing: 0.01em;
+        }
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item):active { transform: scale(0.985); }
+        .btn-secondary { background: transparent !important; }
+        .btn-edit, .btn-danger, .btn-move { min-height: 34px; min-width: 34px; font-weight: 600; }
+        .btn-edit { background: var(--primary-soft) !important; border-color: transparent !important; }
+        .btn-danger { background: rgba(239, 68, 68, 0.1) !important; border-color: transparent !important; }
+        .btn-move { border-color: transparent !important; }
+
+        /* menu laterale */
+        .sidebar { background: var(--card-bg); backdrop-filter: none; width: 290px; left: -300px; }
+        .sidebar-nav { gap: 2px; }
+        .nav-item { padding: 12px 14px; font-size: 0.95rem; border: 1px solid transparent; border-radius: var(--radius-md); width: 100%; background: none; box-shadow: none; }
+        .nav-item:hover { background: var(--primary-soft); }
+        .nav-item.active { background: var(--primary-soft); color: var(--primary); border-color: transparent; box-shadow: inset 3px 0 0 var(--primary); font-weight: 700; }
+        [data-theme="dark"] .nav-item.active { color: #a5b4fc; }
+        .sidebar-section-title { margin: 20px 0 6px 6px; letter-spacing: 1px; }
+        .sidebar .btn-secondary { justify-content: flex-start; text-align: left; font-size: 0.85rem !important; font-weight: 600; padding: 12px 14px !important; margin-bottom: 4px; border-color: transparent !important; background: var(--input-bg) !important; display: flex; align-items: center; }
+
+        /* elenco movimenti: righe leggere invece di tante scatole */
+        .transaction-list { max-height: none; }
+        .transaction-card { background: transparent; border: none; border-bottom: 1px solid var(--card-border); border-radius: 0; padding: 12px 2px; margin: 0; }
+        .transaction-card:last-child { border-bottom: none; }
+        .transaction-details .t-desc { font-size: 0.9rem; }
+        .transaction-details .t-meta { font-size: 0.7rem; }
+        .transaction-amount { font-size: 0.98rem; font-weight: 800; }
+        .transaction-badge { width: 32px; height: 32px; border-radius: 10px; border: none !important; }
+        .t-tag { border-color: transparent; background: var(--primary-soft); }
+        .account-card-item, .category-card-item, .recurring-category-section { background: var(--input-bg); border-color: transparent; border-radius: var(--radius-md); padding: 12px 14px; }
+        .recurring-category-section { padding: 0; }
+
+        /* filtri: date affiancate, scorciatoie su una riga scorrevole */
+        .date-filter-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+        .date-filter-grid input[type="date"] { padding: 0 8px !important; font-size: 16px !important; height: 44px; }
+        #quick-ranges { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -2px 8px; padding: 2px; }
+        #quick-ranges::-webkit-scrollbar { display: none; }
+        #quick-ranges .chip { flex: 0 0 auto; white-space: nowrap; font-size: 0.78rem; padding: 8px 14px !important; background: var(--primary-soft) !important; border-color: transparent !important; }
+        #filter-summary { font-size: 0.78rem; text-align: left; margin: 8px 0 4px; }
+
+        /* riquadri informativi con barra laterale, senza peso */
+        #backup-notice, #summary-banner, #pending-card { border-left: 3px solid var(--warning); }
+        #summary-banner { border-left-color: var(--primary); }
+        #pending-card { border-left-color: var(--info); }
+        #backup-notice h2, #summary-banner h2 { font-size: 0.95rem; margin-bottom: 8px; }
+        #backup-notice .empty { text-align: left; }
+        .advice-box { background: var(--primary-soft); border: none; }
+
+        /* barre dei budget */
+        .progress-bar-container { height: 8px; border: none; background: var(--input-bg); border-radius: 99px; }
+        .progress-bar { border-radius: 99px; }
+        .budget-item { padding-bottom: 12px; margin-bottom: 12px; }
+
+        /* pulsante + e finestre */
+        .fab-main { box-shadow: 0 10px 24px -6px rgba(99, 102, 241, 0.65); }
+        #fab-modal { background: var(--card-bg); backdrop-filter: none; box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.6); border-radius: 22px; }
+        .year-table th, .year-table td { padding: 8px 3px; }
+        .dashboard-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .dashboard-grid .stat-box:first-child { grid-column: 1 / -1; }
+        .dashboard-grid .stat-box:not(:first-child) { padding: 12px 4px; }
+        .dashboard-grid .stat-box:not(:first-child) .value { font-size: 0.98rem; }
+        .dashboard-grid .stat-box:not(:first-child) h3 { font-size: 0.58rem; letter-spacing: 0.3px; }
+
+        /* =====================================================================
+           v3.9 – movimento e rifinitura "da prodotto"
+           ===================================================================== */
+        :root { --ease: cubic-bezier(0.22, 1, 0.36, 1); --primary-grad: linear-gradient(135deg, #7c83f7 0%, #6366f1 55%, #8b5cf6 100%); }
+        html { scroll-behavior: smooth; }
+        body { background-image: radial-gradient(60% 40% at 50% -10%, rgba(99, 102, 241, 0.16), transparent 70%); background-repeat: no-repeat; background-attachment: fixed; }
+        [data-theme="light"] body { background-image: radial-gradient(60% 40% at 50% -10%, rgba(99, 102, 241, 0.10), transparent 70%); }
+
+        /* intestazione con vetro smerigliato */
+        header { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); }
+
+        /* ingresso fluido delle sezioni: le schede appaiono in sequenza */
+        @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+        .tab-content.active { animation: none; }
+        .tab-content.active > .card, .tab-content.active > .dashboard-grid, .tab-content.active > .stat-box { animation: riseIn 0.45s var(--ease) both; }
+        .tab-content.active > :nth-child(1) { animation-delay: 0ms; }
+        .tab-content.active > :nth-child(2) { animation-delay: 45ms; }
+        .tab-content.active > :nth-child(3) { animation-delay: 90ms; }
+        .tab-content.active > :nth-child(4) { animation-delay: 130ms; }
+        .tab-content.active > :nth-child(n+5) { animation-delay: 160ms; }
+
+        /* feedback al tocco su tutto ciò che si preme */
+        .card, .stat-box, .transaction-card, .account-card-item, .category-card-item, .recurring-compact-item, .nav-item, .chip, .fab-item, .menu-btn, .theme-btn { transition: transform 0.2s var(--ease), background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+        .transaction-card:active, .nav-item:active, .chip:active, .menu-btn:active, .theme-btn:active { transform: scale(0.975); }
+        .transaction-card:active { background: var(--primary-soft); }
+        button:not(.fab-main):not(.nav-item) { -webkit-user-select: none; user-select: none; }
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item):not(.btn-secondary):not(.btn-edit):not(.btn-danger):not(.btn-move):not(.chip) { background-image: var(--primary-grad); background-color: transparent; box-shadow: 0 8px 18px -8px rgba(99, 102, 241, 0.7); }
+
+        /* barre dei budget con riempimento animato */
+        .progress-bar { transition: width 0.8s var(--ease); }
+
+        /* menu laterale e velo */
+        .sidebar { transition: left 0.4s var(--ease); }
+        .sidebar-overlay { transition: opacity 0.3s ease, visibility 0.3s ease; }
+
+        /* finestre: su mobile salgono dal basso come una scheda */
+        @media (max-width: 600px) {
+            .fab-modal { top: auto; bottom: 0; left: 0; width: 100%; max-width: none; border-radius: 24px 24px 0 0; transform: translateY(100%); max-height: 88vh;
+                padding: 8px 18px calc(22px + env(safe-area-inset-bottom, 0px)); transition: transform 0.4s var(--ease), opacity 0.25s ease, visibility 0.4s; }
+            .fab-modal::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--card-border); margin: 4px auto 14px; filter: brightness(2.2); }
+            .fab-modal.active { transform: translateY(0); }
+            .fab-modal.wide { max-width: none; }
+        }
+        .fab-modal-overlay { transition: opacity 0.3s ease, visibility 0.3s ease; background: rgba(5, 8, 18, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+        /* pulsante + */
+        .fab-main { background: var(--primary-grad); transition: transform 0.35s var(--ease), box-shadow 0.3s; }
+        .fab-main:active { transform: scale(0.92); }
+        .fab-container.active .fab-main { transform: rotate(135deg); }
+        .fab-menu { transition: opacity 0.25s ease, transform 0.35s var(--ease), visibility 0.25s; }
+
+        /* notifiche (toast) */
+        #toast-container { border-radius: 14px; background: var(--primary-grad); transition: transform 0.45s var(--ease); }
+
+        /* cifre che “respirano” quando cambiano */
+        @keyframes pop { 0% { transform: scale(0.96); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+        .value, #today-amount { animation: pop 0.4s var(--ease); }
+
+        /* selezione testo e barra di scorrimento discreta */
+        ::selection { background: rgba(99, 102, 241, 0.35); }
+        * { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tab-content.active > *, .value, #today-amount { animation: none !important; }
+            html { scroll-behavior: auto; }
+        }
 </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -583,7 +759,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.7</span>
+            <span class="app-version-tag">Versione v3.9</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
@@ -594,7 +770,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.7</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.9</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -1055,7 +1231,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.7';
+const APP_VERSION = '3.9';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1084,7 +1260,9 @@ const fmtDate = d => d.toLocaleDateString('it-IT');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim();
 // money: importo sempre visibile. secret: importo sensibile (patrimonio, saldi, entrate, debiti), nascosto con l'occhietto.
-const money = n => `€ ${(round2(n) || 0).toFixed(2)}`;
+const NUM_IT = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+const fmtNum = n => NUM_IT.format(round2(n) || 0);
+const money = n => `€ ${fmtNum(n)}`;
 const secret = n => hideAccounts ? '€ ••••••' : money(n);
 const TAG_RE = /(#[\p{L}\p{N}_]+)/gu;
 const tagsOf = s => (String(s).match(TAG_RE) || []).map(t => t.toLowerCase());
@@ -2615,7 +2793,7 @@ function renderPending() {
     if (!list.length) return;
     $('pending-count').textContent = list.length;
     $('pending-list').innerHTML = list.map(p => `<div class="imp-row" id="pend-${p.id}">
-        <div class="imp-top"><span class="imp-date">${fmtDate(fromYMD(p.date))}${p.card ? ` • ****${esc(p.card)}` : ''}</span><span class="imp-amt ${p.type.toLowerCase()}">${p.type === 'Uscita' ? '-' : '+'}€ ${p.amount.toFixed(2)}</span></div>
+        <div class="imp-top"><span class="imp-date">${fmtDate(fromYMD(p.date))}${p.card ? ` • ****${esc(p.card)}` : ''}</span><span class="imp-amt ${p.type.toLowerCase()}">${p.type === 'Uscita' ? '-' : '+'}€ ${fmtNum(p.amount)}</span></div>
         <div class="imp-desc">${esc(p.desc)}${p.dup ? ' <em>• forse già registrata</em>' : ''}</div>
         <select id="pend-cat-${p.id}" aria-label="Categoria"><option value="">❓ ${UNSORTED}</option>${data.categories[p.type].filter(c => c.name !== UNSORTED).map(c => `<option value="${esc(c.name)}" ${c.name === p.category ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.name)}</option>`).join('')}</select>
         <select id="pend-acc-${p.id}" aria-label="Conto">${options(data.accounts.map(a => a.name), p.accountName)}</select>
@@ -2899,12 +3077,12 @@ function integrityToast() {
 /* ---------- Riconciliazione ---------- */
 function reconcileAccount(name) {
     const a = findAccount(name); if (!a) return;
-    openCustomPrompt(`Riconcilia "${name}"`, `Saldo reale in banca (€). Nell'app: ${a.balance.toFixed(2)}`, v => {
+    openCustomPrompt(`Riconcilia "${name}"`, `Saldo reale in banca (€). Nell'app: ${fmtNum(a.balance)}`, v => {
         const real = parseAmount(v);
         if (isNaN(real)) return showToast('Importo non valido!');
         const diff = round2(real - a.balance);
         if (diff === 0) return showToast('Il saldo è già allineato.');
-        if (!confirm(`Il saldo passerà da € ${a.balance.toFixed(2)} a € ${real.toFixed(2)}.\nVerrà registrata una rettifica di € ${Math.abs(diff).toFixed(2)} che non conta nelle statistiche.`)) return;
+        if (!confirm(`Il saldo passerà da € ${fmtNum(a.balance)} a € ${fmtNum(real)}.\nVerrà registrata una rettifica di € ${fmtNum(Math.abs(diff))} che non conta nelle statistiche.`)) return;
         removeWithUndo('Saldo riconciliato.', () => {
             const t = { id: newId(), type: diff > 0 ? 'Entrata' : 'Uscita', accountName: name, category: 'Rettifica saldo', amount: Math.abs(diff),
                         desc: 'Rettifica saldo', date: new Date().toISOString(), adjust: true };
@@ -3100,7 +3278,7 @@ function renderImportReview() {
         ${imp.skipped ? `<p class="empty" style="text-align:left">${imp.skipped} ${imp.skipped === 1 ? 'riga ignorata' : 'righe ignorate'} (senza data o importo valido).</p>` : ''}
         ${imp.items.map((it, i) => `<div class="imp-row ${it.dup ? 'dup' : ''}" id="imp-${i}">
             <label class="imp-top"><input type="checkbox" ${it.include ? 'checked' : ''} onchange="impSet(${i}, 'include', this.checked)">
-                <span class="imp-date">${fmtDate(fromYMD(it.date))}</span><span class="imp-amt ${it.type.toLowerCase()}">${it.type === 'Uscita' ? '-' : '+'}€ ${it.amount.toFixed(2)}</span></label>
+                <span class="imp-date">${fmtDate(fromYMD(it.date))}</span><span class="imp-amt ${it.type.toLowerCase()}">${it.type === 'Uscita' ? '-' : '+'}€ ${fmtNum(it.amount)}</span></label>
             <div class="imp-desc">${it.suggested ? '🧠 ' : ''}${esc(it.desc)}${it.dup ? ' <em>• possibile duplicato</em>' : ''}</div>
             ${select(it, i)}
             <div class="imp-rule" id="imp-rule-${i}">🧠 Ricorda: contiene <input type="text" oninput="impSet(${i}, 'keyword', this.value)"></div></div>`).join('')}
@@ -3140,8 +3318,8 @@ function updateImportSummary() {
     const on = imp.items.filter(i => i.include);
     const sum = ty => round2(on.filter(i => i.type === ty).reduce((s, i) => s + i.amount, 0));
     const inc = sum('Entrata'), exp = sum('Uscita'), net = round2(inc - exp);
-    $('imp-summary').innerHTML = `Selezionati <strong>${on.length}</strong> di ${imp.items.length} • Entrate € ${inc.toFixed(2)} • Uscite € ${exp.toFixed(2)}`
-        + ($('imp-balance').checked ? ` • Saldo <strong>${net >= 0 ? '+' : '-'}€ ${Math.abs(net).toFixed(2)}</strong>` : '');
+    $('imp-summary').innerHTML = `Selezionati <strong>${on.length}</strong> di ${imp.items.length} • Entrate € ${fmtNum(inc)} • Uscite € ${fmtNum(exp)}`
+        + ($('imp-balance').checked ? ` • Saldo <strong>${net >= 0 ? '+' : '-'}€ ${fmtNum(Math.abs(net))}</strong>` : '');
     $('imp-go').textContent = `Importa ${on.length} movimenti`;
 }
 function commitImport() {
