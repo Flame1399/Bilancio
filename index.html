@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>SmartBudget PWA Ultimate Pro</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#070a14">
@@ -532,7 +532,11 @@
         :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         .btn-edit, .btn-danger, .btn-move { min-height: 32px; min-width: 32px; }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
-    </style>
+    
+        /* Niente zoom accidentale: pizzico e doppio tocco disattivati, campi a 16px (iOS altrimenti ingrandisce la pagina al focus) */
+        html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
+</style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
 
@@ -576,7 +580,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.4</span>
+            <span class="app-version-tag">Versione v3.5</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -586,7 +590,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.4</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.5</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -680,7 +684,7 @@
             <div id="budget-alerts-container"></div>
             
             <div class="advice-box" id="smart-advice-box">
-                <h3>💡 Smart Advisor</h3>
+                <h3>Smart Advisor</h3>
                 <p id="advice-text">Analisi in corso...</p>
             </div>
         </div>
@@ -909,9 +913,6 @@
         </div>
         <div class="card">
             <h2>I tuoi Promemoria Ricorrenti</h2>
-            <div class="analytics-report-banner" style="margin-bottom: 10px; font-size: 0.72rem;">
-                💡 Clicca su <strong>"▶️ Applica"</strong> per registrare l'operazione oppure su <strong>"✏️"</strong> per modificarla.
-            </div>
             <button class="btn-secondary" onclick="exportCalendar()" style="margin-bottom:10px;">📅 Aggiungi scadenze al calendario</button>
             <div id="recurring-list"></div>
         </div>
@@ -959,7 +960,7 @@
         </div>
 
         <div class="card" id="budget-tips-card" style="display: none;">
-            <h2>💡 Suggerimenti sui budget</h2>
+            <h2>Suggerimenti sui budget</h2>
             <p class="empty" style="text-align: left;">In base agli ultimi 3 mesi completi.</p>
             <div id="budget-tips"></div>
         </div>
@@ -1015,10 +1016,7 @@
                 <canvas id="trendBarChart"></canvas>
             </div>
 
-            <div class="analytics-report-banner" style="margin-top: 12px;">
-                <div>💡</div>
-                <div id="analytics-summary-text">Estratto conto in caricamento...</div>
-            </div>
+            <p id="analytics-summary-text" class="empty" style="text-align: left; margin-top: 10px;">Estratto conto in caricamento...</p>
         </div>
 
         <div class="card">
@@ -1056,7 +1054,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.4';
+const APP_VERSION = '3.5';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1988,7 +1986,7 @@ function renderJars() {
         const free = j.accountName ? available(j.accountName) : 0;
         return `<div class="jar-card"><div class="jar-head"><strong>🏺 ${esc(j.name)}</strong><div class="jar-actions">
             <button class="btn-edit" onclick="moveJar(${j.id},1)">+ Versa</button><button class="btn-edit" onclick="moveJar(${j.id},-1)">− Preleva</button>
-            <button class="btn-edit" onclick="openJarForm(${j.id})">✏️</button><button class="btn-danger" onclick="deleteJar(${j.id})">✕</button></div></div>
+            <button class="btn-edit" onclick="openJarForm(${j.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteJar(${j.id})" aria-label="Elimina" title="Elimina">✕</button></div></div>
             <div class="savings-progress-track"><div class="savings-progress-fill" style="width:${Math.min(pct, 100)}%"></div></div>
             <div class="jar-meta"><span>Accantonato: <strong>${money(j.current)}</strong></span><span>Target: <strong>${money(j.target)}</strong> (${pct.toFixed(0)}%)</span></div>
             ${j.accountName ? `<div class="jar-meta"><span>🔗 ${esc(j.accountName)}</span><span style="color:${free < 0 ? 'var(--danger)' : 'inherit'}">${free < 0 ? '⚠️ Saldo non copre i barattoli' : `Libero: ${money(free)}`}</span></div>` : ''}</div>`;
@@ -2307,7 +2305,7 @@ function renderRecurring() {
         <div class="recurring-category-body">${items.map(r => `<div class="recurring-compact-item" id="recurring-item-${r.id}"><div class="recurring-compact-info">
             <span class="recurring-compact-title">${esc(r.desc)}</span><span class="recurring-compact-meta">🔄 ${esc(r.frequency)} • Scad. <strong style="color:${r.nextDate <= localDate() ? 'var(--warning)' : 'inherit'}">${fmtDate(fromYMD(r.nextDate))}</strong> • ${esc(r.type === 'Giroconto' ? `${r.fromAccount} ➡️ ${r.toAccount}` : r.accountName)}</span></div>
             <div class="recurring-compact-right"><span class="recurring-compact-amount ${r.amount > 0 ? '' : 'variable'}">${r.amount > 0 ? money(r.amount) : 'Variabile'}</span><div class="recurring-compact-actions">
-            <button class="btn-secondary" onclick="executeRecurringAction(${r.id})">▶️ Applica</button><button class="btn-edit" onclick="openRecurringForm(${r.id})">✏️</button><button class="btn-danger" onclick="deleteRecurringItem(${r.id})">🗑️</button></div></div></div>`).join('')}</div></div>`).join('')
+            <button class="btn-secondary" onclick="executeRecurringAction(${r.id})">▶️ Applica</button><button class="btn-edit" onclick="openRecurringForm(${r.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteRecurringItem(${r.id})">🗑️</button></div></div></div>`).join('')}</div></div>`).join('')
         || '<p class="empty">Nessun promemoria ricorrente.</p>';
 }
 function renderDashboard() {
@@ -2652,7 +2650,13 @@ function autoLabel(root = document) {
         label.htmlFor = f.id;
     });
 }
+// Blocca lo zoom a pizzico anche dove il browser ignora user-scalable=no (iOS Safari)
+function lockZoom() {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+}
 function initA11y() {
+    lockZoom();
     const set = (sel, attrs) => document.querySelectorAll(sel).forEach(el => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)));
     set('.menu-btn', { 'aria-label': 'Apri il menu' }); set('.theme-btn', { 'aria-label': 'Cambia tema' }); set('.sidebar-close', { 'aria-label': 'Chiudi' });
     set('.eye-toggle-btn', { 'aria-label': 'Mostra o nascondi gli importi' }); set('#fab-main-btn', { 'aria-label': 'Aggiungi', 'aria-haspopup': 'true' });
