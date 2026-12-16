@@ -576,7 +576,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.2</span>
+            <span class="app-version-tag">Versione v3.3</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -586,7 +586,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.2</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.3</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -609,7 +609,7 @@
 
         <div class="sidebar-section-title">Gestione Dati & Backup</div>
         <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px;">
-            <button class="btn-secondary" onclick="exportBackupJSON()" style="font-size: 0.78rem; padding: 9px;">💾 Backup Completo (JSON)</button>
+            <button class="btn-secondary" onclick="exportBackupJSON()" style="font-size: 0.78rem; padding: 9px;">💾 Backup Completo (cifrabile)</button>
             <button class="btn-secondary" onclick="exportTransactionsCSV()" style="font-size: 0.78rem; padding: 9px;">📊 Esporta Report (CSV)</button>
             <button class="btn-secondary" onclick="document.getElementById('import-file-input').click()" style="font-size: 0.78rem; padding: 9px;">📥 Ripristina Backup</button>
             <button class="btn-secondary" onclick="forceAppUpdate()" style="font-size: 0.78rem; padding: 9px; background: rgba(99, 102, 241, 0.15) !important; color: #818cf8 !important; border-color: rgba(99, 102, 241, 0.3) !important;">🔄 Forza Aggiornamento</button>
@@ -1056,7 +1056,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -2349,10 +2349,46 @@ function download(name, content, type) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+const backupText = () => JSON.stringify({ ...data, savingsSettings, version: APP_VERSION }, null, 2);
+function markBackupDone(message) { localStorage.setItem(KEY_BACKUP, String(Date.now())); renderBackupNotice(); showToast(message); }
+function exportBackupPlain() {
+    if (locked) return;
+    download(`smart_budget_backup_${localDate()}.json`, backupText(), 'application/json');
+    closeQuickModal(); markBackupDone('Backup scaricato (NON cifrato: conservalo con cura).');
+}
+// Backup cifrato: AES-256-GCM con chiave derivata dalla password scelta qui (indipendente dalla cifratura dell'app)
+async function encryptBackup(text, password) {
+    const salt = rand(16), iter = 600000, key = await deriveKey(password, salt, iter), box = await aesEncrypt(key, textEnc.encode(text));
+    const file = { smartbudget: 'backup-cifrato', v: 1, kdf: 'PBKDF2-SHA256', iter, salt: b64(salt), iv: box.iv, ct: box.ct };
+    const back = textDec.decode(await aesDecrypt(await deriveKey(password, salt, iter), box));   // verifica prima di consegnare il file
+    if (back !== text) throw new Error('verifica');
+    return JSON.stringify(file);
+}
+async function decryptBackup(file, password) {
+    const iter = Number(file.iter);
+    if (!(iter >= 100000 && iter <= 5000000) || !file.salt || !file.iv || !file.ct) throw new Error('formato');
+    return textDec.decode(await aesDecrypt(await deriveKey(password, unb64(file.salt), iter), { iv: file.iv, ct: file.ct }));
+}
 function exportBackupJSON() {
-    download(`smart_budget_backup_${localDate()}.json`, JSON.stringify({ ...data, savingsSettings, version: APP_VERSION }, null, 2), 'application/json');
-    localStorage.setItem(KEY_BACKUP, String(Date.now()));
-    renderBackupNotice(); showToast(vault ? 'Backup scaricato (NON cifrato: conservalo con cura).' : 'Backup scaricato!');
+    if (locked) return;
+    if (!cryptoOK()) return exportBackupPlain();
+    openModal('💾 Backup completo', `<form id="bk-form"><p class="empty" style="text-align:left">Consigliato: il file viene cifrato con una password. Senza la password non si può aprire, nemmeno da me: annotala o usa quella dell’app.</p>
+        <div class="form-group"><label>Password del backup (almeno 8 caratteri)</label><input type="password" id="bk-pw" autocomplete="new-password" required minlength="8"></div>
+        <div class="form-group"><label>Ripeti la password</label><input type="password" id="bk-pw2" autocomplete="new-password" required></div>
+        <button type="submit">🔐 Scarica backup cifrato</button>
+        <button type="button" class="btn-secondary" id="bk-plain" style="margin-top:8px">Scarica senza cifratura</button></form>`);
+    $('bk-plain').onclick = () => { if (confirm('Il file conterrà tutti i tuoi dati in chiaro. Continuare?')) exportBackupPlain(); };
+    $('bk-form').onsubmit = async e => {
+        e.preventDefault();
+        const a = $('bk-pw').value;
+        if (a.length < 8) return showToast('Almeno 8 caratteri.');
+        if (a !== $('bk-pw2').value) return showToast('Le due password non coincidono.');
+        showToast('Cifratura in corso…');
+        try {
+            download(`smart_budget_backup_${localDate()}.cifrato.json`, await encryptBackup(backupText(), a), 'application/json');
+            closeQuickModal(); markBackupDone('Backup cifrato scaricato 🔐');
+        } catch { showToast('Non sono riuscito a cifrare il backup: nessun file creato.'); }
+    };
 }
 function buildCSV() {
     const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -2371,11 +2407,28 @@ function restoreBackup(text) {
     }
     simTouched = false; fillPlanForm(); saveData();
 }
+function backupError(e) { return e.message === 'newer' ? 'Backup creato da una versione più recente: aggiorna prima l’app.' : 'File di backup non valido!'; }
 async function importBackupJSON(event) {
     const file = event.target.files[0]; event.target.value = '';
-    if (!file || !confirm('Ripristinare il backup? I dati attuali verranno sostituiti.')) return;
-    try { restoreBackup(await file.text()); showToast('Backup ripristinato!'); }
-    catch (e) { showToast(e.message === 'newer' ? 'Backup creato da una versione più recente: aggiorna prima l’app.' : 'File di backup non valido!'); }
+    if (!file || locked || !confirm('Ripristinare il backup? I dati attuali verranno sostituiti.')) return;
+    let text, parsed;
+    try { text = await file.text(); parsed = JSON.parse(text); } catch { return showToast('File di backup non valido!'); }
+    if (parsed && parsed.smartbudget === 'backup-cifrato') {
+        if (!cryptoOK()) return showToast('Per aprire un backup cifrato serve una connessione sicura (HTTPS).');
+        openModal('🔐 Backup cifrato', `<form id="rb-form"><div class="form-group"><label>Password del backup</label><input type="password" id="rb-pw" autocomplete="current-password" required></div>
+            <p id="rb-err" role="alert" style="color:var(--danger);font-size:0.78rem;min-height:1.2em"></p><button type="submit">Ripristina</button></form>`);
+        $('rb-form').onsubmit = async e => {
+            e.preventDefault();
+            $('rb-err').textContent = 'Controllo in corso…';
+            let plain;
+            try { plain = await decryptBackup(parsed, $('rb-pw').value); }
+            catch (err) { $('rb-err').textContent = err.message === 'formato' ? 'File di backup non valido!' : 'Password errata.'; return; }
+            try { restoreBackup(plain); closeQuickModal(); showToast('Backup ripristinato!'); }
+            catch (err) { $('rb-err').textContent = backupError(err); }
+        };
+        return;
+    }
+    try { restoreBackup(text); showToast('Backup ripristinato!'); } catch (e) { showToast(backupError(e)); }
 }
 
 /* ---------- Service worker ---------- */
