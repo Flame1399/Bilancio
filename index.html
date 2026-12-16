@@ -576,7 +576,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.3</span>
+            <span class="app-version-tag">Versione v3.4</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -586,7 +586,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.3</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.4</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -903,7 +903,7 @@
 
     <div id="tab-recurring" class="tab-content">
         <div class="card" id="subs-card">
-            <h2>💳 Abbonamenti e spese fisse</h2>
+            <h2>📆 Entrate e uscite fisse</h2>
             <div id="subs-summary"></div>
             <div id="subs-list"></div>
         </div>
@@ -1056,7 +1056,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -2153,28 +2153,37 @@ function renderToday() {
             : `Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese (${money(t.pool)} per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}).`);
 }
 function renderSubscriptions() {
-    const items = data.recurring.filter(r => r.type === 'Uscita'), fixedList = items.filter(r => r.amount > 0), variable = items.length - fixedList.length;
-    $('subs-card').style.display = items.length ? 'block' : 'none';
-    if (!items.length) return;
-    const monthly = r => r.amount * (FREQ_PER_MONTH[r.frequency] || 1);
-    const total = fixedList.reduce((a, r) => a + monthly(r), 0);
-    const in30 = fixedList.reduce((a, r) => {
-        const limit = localDate(new Date(Date.now() + 30 * 86400000)); let d = r.nextDate, n = 0;
+    const all = data.recurring.filter(r => r.type === 'Entrata' || r.type === 'Uscita');
+    $('subs-card').style.display = all.length ? 'block' : 'none';
+    if (!all.length) return;
+    const monthly = r => r.amount * (FREQ_PER_MONTH[r.frequency] || 1), limit = localDate(new Date(Date.now() + 30 * 86400000));
+    const next30 = list => list.reduce((a, r) => {
+        let d = r.nextDate, n = 0;
         for (let i = 0; d <= limit && i < 400; i++) { n += r.amount; d = calculateNextDueDate(d, r.frequency, r.anchorDay); }
         return a + n;
     }, 0);
-    $('subs-summary').innerHTML = `<div class="budget-info"><span>Costo mensile equivalente</span><strong>${money(round2(total))}</strong></div>
-        <div class="budget-info"><span>Costo annuo</span><strong>${money(round2(total * 12))}</strong></div>
-        <div class="budget-info"><span>Da pagare nei prossimi 30 giorni</span><strong>${money(round2(in30))}</strong></div>
+    const groups = ['Entrata', 'Uscita'].map(type => {
+        const items = all.filter(r => r.type === type), fixed = items.filter(r => r.amount > 0);
+        return { type, items, fixed, variable: items.length - fixed.length, month: round2(fixed.reduce((a, r) => a + monthly(r), 0)), in30: round2(next30(fixed)) };
+    });
+    const [inc, out] = groups, margin = round2(inc.month - out.month), variable = inc.variable + out.variable;
+    $('subs-summary').innerHTML = `${inc.items.length ? `<div class="budget-info"><span>Entrate fisse al mese</span><strong style="color:var(--success)">${money(inc.month)}</strong></div>` : ''}
+        ${out.items.length ? `<div class="budget-info"><span>Uscite fisse al mese</span><strong style="color:var(--danger)">${money(out.month)}</strong></div>` : ''}
+        ${inc.items.length && out.items.length ? `<div class="budget-info"><span><strong>Margine fisso mensile</strong></span><strong style="color:${margin >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(margin)}</strong></div>` : ''}
+        ${out.items.length ? `<div class="budget-info"><span>Uscite fisse annue</span><strong>${money(round2(out.month * 12))}</strong></div>` : ''}
+        ${inc.items.length ? `<div class="budget-info"><span>Entrate fisse annue</span><strong>${money(round2(inc.month * 12))}</strong></div>` : ''}
+        <div class="budget-info"><span>Prossimi 30 giorni</span><strong>${inc.items.length ? `<span style="color:var(--success)">+${money(inc.in30)}</span> ` : ''}${out.items.length ? `<span style="color:var(--danger)">−${money(out.in30)}</span>` : ''}</strong></div>
         ${variable ? `<p class="empty" style="text-align:left">${variable} ${variable === 1 ? 'scadenza a importo variabile non inclusa' : 'scadenze a importo variabile non incluse'}.</p>` : ''}`;
-    const change = r => {
+    const change = (r, good) => {
         const hist = data.transactions.filter(t => t.recurringId === r.id).sort((a, b) => new Date(a.date) - new Date(b.date));
         if (hist.length < 2) return '';
         const d = round2(hist[hist.length - 1].amount - hist[hist.length - 2].amount);
-        return d === 0 ? '' : ` <span style="color:${d > 0 ? 'var(--danger)' : 'var(--success)'}">${d > 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} dall’ultima volta</span>`;
+        return d === 0 ? '' : ` <span style="color:${(d > 0) === good ? 'var(--success)' : 'var(--danger)'}">${d > 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} dall’ultima volta</span>`;
     };
-    $('subs-list').innerHTML = [...fixedList].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${money(r.amount)}</span></div>
-        <div class="empty" style="text-align:left">≈ ${money(round2(monthly(r)))}/mese • ${money(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r)}</div></div>`).join('');
+    const titles = { Entrata: '💰 Entrate fisse', Uscita: '💳 Uscite fisse (abbonamenti, affitto…)' };
+    $('subs-list').innerHTML = groups.filter(g => g.fixed.length).map(g => `<h3 style="font-size:0.85rem;margin:12px 0 4px">${titles[g.type]}</h3>`
+        + [...g.fixed].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${money(r.amount)}</span></div>
+        <div class="empty" style="text-align:left">≈ ${money(round2(monthly(r)))}/mese • ${money(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r, g.type === 'Entrata')}</div></div>`).join('')).join('');
 }
 
 function renderAnalytics() {
