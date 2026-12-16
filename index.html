@@ -580,7 +580,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.5</span>
+            <span class="app-version-tag">Versione v3.6</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -590,7 +590,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.5</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.6</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-nav">
@@ -1054,7 +1054,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1082,7 +1082,9 @@ const isYMD = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && localDate(fromYMD(s)) === s;
 const fmtDate = d => d.toLocaleDateString('it-IT');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim();
-const money = n => hideAccounts ? '€ ••••••' : `€ ${(round2(n) || 0).toFixed(2)}`;
+// money: importo sempre visibile. secret: importo sensibile (patrimonio, saldi, entrate, debiti), nascosto con l'occhietto.
+const money = n => `€ ${(round2(n) || 0).toFixed(2)}`;
+const secret = n => hideAccounts ? '€ ••••••' : money(n);
 const TAG_RE = /(#[\p{L}\p{N}_]+)/gu;
 const tagsOf = s => (String(s).match(TAG_RE) || []).map(t => t.toLowerCase());
 let lastId = 0;
@@ -1970,13 +1972,13 @@ function drawChart(previous, canvasId, config) {
     if (!window.Chart) return null;
     return new Chart($(canvasId), config);
 }
-function chartOptions(legend, axes = true) {
+function chartOptions(legend, axes = true, sensitive = true) {
     const color = currentTheme === 'dark' ? '#f8fafc' : '#0f172a', grid = currentTheme === 'dark' ? '#1e293b' : '#e2e8f0';
     const font = { size: 9 };
     return {
         responsive: true, maintainAspectRatio: false,
-        ...(axes ? { scales: { x: { ticks: { color, font }, grid: { display: false } }, y: { ticks: { color, font, display: !hideAccounts }, grid: { color: grid } } } } : {}),
-        plugins: { legend: { position: legend, labels: { color, boxWidth: 8, font } }, tooltip: { enabled: !hideAccounts } }
+        ...(axes ? { scales: { x: { ticks: { color, font }, grid: { display: false } }, y: { ticks: { color, font, display: !(hideAccounts && sensitive) }, grid: { color: grid } } } } : {}),
+        plugins: { legend: { position: legend, labels: { color, boxWidth: 8, font } }, tooltip: { enabled: !(hideAccounts && sensitive) } }
     };
 }
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#c084fc', '#94a3b8', '#14b8a6', '#ec4899', '#84cc16'];
@@ -1988,8 +1990,8 @@ function renderJars() {
             <button class="btn-edit" onclick="moveJar(${j.id},1)">+ Versa</button><button class="btn-edit" onclick="moveJar(${j.id},-1)">− Preleva</button>
             <button class="btn-edit" onclick="openJarForm(${j.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteJar(${j.id})" aria-label="Elimina" title="Elimina">✕</button></div></div>
             <div class="savings-progress-track"><div class="savings-progress-fill" style="width:${Math.min(pct, 100)}%"></div></div>
-            <div class="jar-meta"><span>Accantonato: <strong>${money(j.current)}</strong></span><span>Target: <strong>${money(j.target)}</strong> (${pct.toFixed(0)}%)</span></div>
-            ${j.accountName ? `<div class="jar-meta"><span>🔗 ${esc(j.accountName)}</span><span style="color:${free < 0 ? 'var(--danger)' : 'inherit'}">${free < 0 ? '⚠️ Saldo non copre i barattoli' : `Libero: ${money(free)}`}</span></div>` : ''}</div>`;
+            <div class="jar-meta"><span>Accantonato: <strong>${secret(j.current)}</strong></span><span>Target: <strong>${secret(j.target)}</strong> (${pct.toFixed(0)}%)</span></div>
+            ${j.accountName ? `<div class="jar-meta"><span>🔗 ${esc(j.accountName)}</span><span style="color:${free < 0 ? 'var(--danger)' : 'inherit'}">${free < 0 ? '⚠️ Saldo non copre i barattoli' : `Libero: ${secret(free)}`}</span></div>` : ''}</div>`;
     }).join('') : '<p class="empty">Nessun barattolo attivo.</p>';
     const labels = [...new Set(data.jars.flatMap(j => j.history.map(h => h.date)))].sort();
     jarsChart = drawChart(jarsChart, 'jarsTrendChart', { type: 'line', options: chartOptions('bottom'), data: { labels, datasets: data.jars.map((j, i) => {
@@ -2021,13 +2023,13 @@ function planSplit() {
 function updateSavingsPlanUI() {
     const p = planSplit(), saved = Math.max(total(), 0), target = savingsSettings.target;
     const pct = target > 0 ? saved / target * 100 : 0;
-    $('plan-needs').textContent = money(p.needs); $('plan-wants').textContent = money(p.wants); $('plan-savings').textContent = money(p.save);
-    $('goal-current-saved').textContent = money(saved); $('goal-target-label').textContent = money(target);
+    $('plan-needs').textContent = secret(p.needs); $('plan-wants').textContent = secret(p.wants); $('plan-savings').textContent = secret(p.save);
+    $('goal-current-saved').textContent = secret(saved); $('goal-target-label').textContent = secret(target);
     $('goal-percentage-label').textContent = `${pct.toFixed(1)}%`;
     $('goal-progress-bar').style.width = `${Math.min(pct, 100)}%`;
     const need = Math.max(target - saved, 0) / savingsSettings.months;
     $('goal-monthly-need').innerHTML = need > 0
-        ? `Per arrivarci in <strong>${savingsSettings.months} mesi</strong> servono <strong>${money(need)}/mese</strong> (il piano ne prevede ${money(p.save)}).` : '';
+        ? `Per arrivarci in <strong>${savingsSettings.months} mesi</strong> servono <strong>${secret(need)}/mese</strong> (il piano ne prevede ${secret(p.save)}).` : '';
     if (!simTouched) {
         const s = $('sim-range-input');
         s.max = Math.max(2000, Math.ceil(p.save / 500) * 1000);
@@ -2039,11 +2041,11 @@ function updateSavingsPlanUI() {
 function onSimInput() { simTouched = true; updateSavingsSimulation(); }
 function updateSavingsSimulation() {
     const v = Number($('sim-range-input').value), saved = Math.max(total(), 0), left = round2(savingsSettings.target - saved);
-    $('sim-savings-val').textContent = `${money(v)} / mese`;
+    $('sim-savings-val').textContent = `${secret(v)} / mese`;
     const months = Math.ceil(left / v), y = Math.floor(months / 12), m = months % 12;
     $('sim-result-text').innerHTML = left <= 0 ? '🎉 <strong>Obiettivo centrato!</strong>' : v <= 0 ? '⚠️ Seleziona un accantonamento maggiore di zero.'
-        : `Colmerai i restanti <strong>${money(left)}</strong> in circa <strong>${y ? `${y} ${y === 1 ? 'anno' : 'anni'}${m ? ` e ${m} ${m === 1 ? 'mese' : 'mesi'}` : ''}` : `${months} mesi`}</strong>.`;
-    [['proj-6m', 6], ['proj-1y', 12], ['proj-3y', 36]].forEach(([id, n]) => $(id).textContent = money(saved + v * n));
+        : `Colmerai i restanti <strong>${secret(left)}</strong> in circa <strong>${y ? `${y} ${y === 1 ? 'anno' : 'anni'}${m ? ` e ${m} ${m === 1 ? 'mese' : 'mesi'}` : ''}` : `${months} mesi`}</strong>.`;
+    [['proj-6m', 6], ['proj-1y', 12], ['proj-3y', 36]].forEach(([id, n]) => $(id).textContent = secret(saved + v * n));
 }
 
 /* ---------- Riepiloghi ---------- */
@@ -2148,7 +2150,7 @@ function renderToday() {
     $('today-detail').innerHTML = (t.left < 0 ? `Hai superato il limite di oggi. ` : `Ti restano per oggi. `)
         + `Spesa giornaliera sostenibile <strong>${money(t.per)}</strong> (già spesi oggi ${money(t.spent)}). `
         + (t.mode === 'budget' ? `Calcolato sui budget delle spese variabili: ${money(t.pool)} ancora disponibili per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}.${t.over ? ` ${t.over} ${t.over === 1 ? 'categoria ha' : 'categorie hanno'} già superato il budget.` : ''}`
-            : `Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese (${money(t.pool)} per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}).`);
+            : `Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese (${secret(t.pool)} per ${t.days} ${t.days === 1 ? 'giorno' : 'giorni'}).`);
 }
 function renderSubscriptions() {
     const all = data.recurring.filter(r => r.type === 'Entrata' || r.type === 'Uscita');
@@ -2165,23 +2167,23 @@ function renderSubscriptions() {
         return { type, items, fixed, variable: items.length - fixed.length, month: round2(fixed.reduce((a, r) => a + monthly(r), 0)), in30: round2(next30(fixed)) };
     });
     const [inc, out] = groups, margin = round2(inc.month - out.month), variable = inc.variable + out.variable;
-    $('subs-summary').innerHTML = `${inc.items.length ? `<div class="budget-info"><span>Entrate fisse al mese</span><strong style="color:var(--success)">${money(inc.month)}</strong></div>` : ''}
+    $('subs-summary').innerHTML = `${inc.items.length ? `<div class="budget-info"><span>Entrate fisse al mese</span><strong style="color:var(--success)">${secret(inc.month)}</strong></div>` : ''}
         ${out.items.length ? `<div class="budget-info"><span>Uscite fisse al mese</span><strong style="color:var(--danger)">${money(out.month)}</strong></div>` : ''}
-        ${inc.items.length && out.items.length ? `<div class="budget-info"><span><strong>Margine fisso mensile</strong></span><strong style="color:${margin >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(margin)}</strong></div>` : ''}
+        ${inc.items.length && out.items.length ? `<div class="budget-info"><span><strong>Margine fisso mensile</strong></span><strong style="color:${margin >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(margin)}</strong></div>` : ''}
         ${out.items.length ? `<div class="budget-info"><span>Uscite fisse annue</span><strong>${money(round2(out.month * 12))}</strong></div>` : ''}
-        ${inc.items.length ? `<div class="budget-info"><span>Entrate fisse annue</span><strong>${money(round2(inc.month * 12))}</strong></div>` : ''}
-        <div class="budget-info"><span>Prossimi 30 giorni</span><strong>${inc.items.length ? `<span style="color:var(--success)">+${money(inc.in30)}</span> ` : ''}${out.items.length ? `<span style="color:var(--danger)">−${money(out.in30)}</span>` : ''}</strong></div>
+        ${inc.items.length ? `<div class="budget-info"><span>Entrate fisse annue</span><strong>${secret(round2(inc.month * 12))}</strong></div>` : ''}
+        <div class="budget-info"><span>Prossimi 30 giorni</span><strong>${inc.items.length ? `<span style="color:var(--success)">+${secret(inc.in30)}</span> ` : ''}${out.items.length ? `<span style="color:var(--danger)">−${money(out.in30)}</span>` : ''}</strong></div>
         ${variable ? `<p class="empty" style="text-align:left">${variable} ${variable === 1 ? 'scadenza a importo variabile non inclusa' : 'scadenze a importo variabile non incluse'}.</p>` : ''}`;
     const change = (r, good) => {
         const hist = data.transactions.filter(t => t.recurringId === r.id).sort((a, b) => new Date(a.date) - new Date(b.date));
         if (hist.length < 2) return '';
         const d = round2(hist[hist.length - 1].amount - hist[hist.length - 2].amount);
-        return d === 0 ? '' : ` <span style="color:${(d > 0) === good ? 'var(--success)' : 'var(--danger)'}">${d > 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} dall’ultima volta</span>`;
+        return d === 0 ? '' : ` <span style="color:${(d > 0) === good ? 'var(--success)' : 'var(--danger)'}">${d > 0 ? '▲ +' : '▼ −'}${(good ? secret : money)(Math.abs(d))} dall’ultima volta</span>`;
     };
     const titles = { Entrata: '💰 Entrate fisse', Uscita: '💳 Uscite fisse (abbonamenti, affitto…)' };
     $('subs-list').innerHTML = groups.filter(g => g.fixed.length).map(g => `<h3 style="font-size:0.85rem;margin:12px 0 4px">${titles[g.type]}</h3>`
-        + [...g.fixed].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${money(r.amount)}</span></div>
-        <div class="empty" style="text-align:left">≈ ${money(round2(monthly(r)))}/mese • ${money(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r, g.type === 'Entrata')}</div></div>`).join('')).join('');
+        + [...g.fixed].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${(g.type === 'Entrata' ? secret : money)(r.amount)}</span></div>
+        <div class="empty" style="text-align:left">≈ ${(g.type === 'Entrata' ? secret : money)(round2(monthly(r)))}/mese • ${(g.type === 'Entrata' ? secret : money)(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r, g.type === 'Entrata')}</div></div>`).join('')).join('');
 }
 
 function renderAnalytics() {
@@ -2193,16 +2195,16 @@ function renderAnalytics() {
     ys.innerHTML = options([...years].sort().map(String), String(chosenYear));
     const month = Number($('analytics-month').value), year = Number(ys.value);
     const s = monthTotals(year, month), savings = round2(s.income - s.expense), rate = s.income > 0 ? savings / s.income * 100 : 0;
-    $('ana-income').textContent = money(s.income); $('ana-expense').textContent = money(s.expense);
-    $('ana-savings').textContent = money(savings); $('ana-savings').className = `value ${savings >= 0 ? 'income' : 'expense'}`;
-    $('ana-savings-rate').textContent = `${rate.toFixed(1)}%`; $('ana-net-flow').textContent = money(savings);
-    $('analytics-summary-text').innerHTML = `Nel periodo hai registrato entrate per <strong>${money(s.income)}</strong> e uscite per <strong>${money(s.expense)}</strong>.`;
+    $('ana-income').textContent = secret(s.income); $('ana-expense').textContent = money(s.expense);
+    $('ana-savings').textContent = secret(savings); $('ana-savings').className = `value ${savings >= 0 ? 'income' : 'expense'}`;
+    $('ana-savings-rate').textContent = `${rate.toFixed(1)}%`; $('ana-net-flow').textContent = secret(savings);
+    $('analytics-summary-text').innerHTML = `Nel periodo hai registrato entrate per <strong>${secret(s.income)}</strong> e uscite per <strong>${money(s.expense)}</strong>.`;
     $('ana-financial-advice').textContent = !s.income && !s.expense ? 'Nessuna transazione in questo mese.'
         : savings < 0 ? '⚠️ Le uscite superano le entrate in questo periodo.'
         : rate >= 20 ? `🌟 Eccellente! Tasso di risparmio del ${rate.toFixed(1)}%.` : `👍 Gestione regolare. Il tasso di risparmio (${rate.toFixed(1)}%) può crescere.`;
     const labels = Object.keys(s.byCategory);
     const emoji = n => data.categories.Uscita.find(c => c.name === n)?.emoji || '🏷️';
-    pieChart = drawChart(pieChart, 'categoryPieChart', { type: 'doughnut', options: chartOptions('bottom', false), data: {
+    pieChart = drawChart(pieChart, 'categoryPieChart', { type: 'doughnut', options: chartOptions('bottom', false, false), data: {
         labels: labels.length ? labels.map(n => `${emoji(n)} ${n}`) : ['Nessuna spesa'],
         datasets: [{ data: labels.length ? labels.map(n => round2(s.byCategory[n])) : [1], backgroundColor: COLORS, borderWidth: 0 }] } });
     const count = Number($('trend-months-select').value) || 6;
@@ -2223,7 +2225,7 @@ function renderTagAnalytics() {
     if (!tag) { box.textContent = 'Seleziona un hashtag per vedere i totali.'; return; }
     const list = data.transactions.filter(t => tagsOf(t.desc).includes(tag));
     const sum = type => list.filter(t => t.type === type).reduce((s, t) => s + t.amount, 0);
-    box.innerHTML = `🏷️ <strong>${esc(tag)}</strong>: ${list.length} transazioni, uscite <strong>${money(sum('Uscita'))}</strong>, entrate <strong>${money(sum('Entrata'))}</strong>.`;
+    box.innerHTML = `🏷️ <strong>${esc(tag)}</strong>: ${list.length} transazioni, uscite <strong>${money(sum('Uscita'))}</strong>, entrate <strong>${secret(sum('Entrata'))}</strong>.`;
 }
 function filterByTag(tag) { $('search-transaction').value = tag; visibleCount = PAGE; switchTab('transactions'); renderTransactions(); }
 
@@ -2276,7 +2278,7 @@ function renderTransactions() {
     if (!catSel.value) catSel.value = 'ALL';
     const all = filteredTransactions();
     const sum = type => all.filter(t => t.type === type && !t.adjust).reduce((s, t) => s + t.amount, 0);
-    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${money(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong> • Netto <strong>${money(round2(sum('Entrata') - sum('Uscita')))}</strong>`;
+    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${secret(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong> • Netto <strong>${secret(round2(sum('Entrata') - sum('Uscita')))}</strong>`;
     $('filter-reset').style.display = filtersActive() ? '' : 'none';
     const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
     $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
@@ -2285,7 +2287,7 @@ function renderTransactions() {
         const meta = transfer ? `Da <strong>${esc(t.fromAccount)}</strong> a <strong>${esc(t.toAccount)}</strong>` : `<span class="t-tag">${esc(cat?.emoji || '🏷️')} ${esc(t.category)}</span> • ${esc(t.accountName)}`;
         return `<div class="transaction-card" data-id="${t.id}"><div class="transaction-left"><div class="transaction-badge ${kind}">${sign || '🔄'}</div>
             <div class="transaction-details"><span class="t-desc">${desc(t.desc)}</span><span class="t-meta">${meta} • ${fmtDate(new Date(t.date))}</span></div></div>
-            <div class="transaction-right"><span class="transaction-amount ${kind}">${sign}${money(t.amount)}</span><div class="row-actions">
+            <div class="transaction-right"><span class="transaction-amount ${kind}">${sign}${(t.type === 'Entrata' ? secret : money)(t.amount)}</span><div class="row-actions">
             ${t.adjust ? '' : `<button class="btn-edit" onclick="openTransactionForm(${t.id})" aria-label="Modifica">✏️</button>`}<button class="btn-danger" onclick="deleteTransaction(${t.id})">Elimina</button></div></div></div>`;
     }).join('') || '<p class="empty">Nessun movimento.</p>')
     + (all.length > visibleCount ? `<button class="btn-secondary" onclick="showMore()">Mostra altre (${all.length - visibleCount})</button>` : '');
@@ -2304,18 +2306,18 @@ function renderRecurring() {
         <div class="recurring-category-header" data-group="${esc(g)}" onclick="toggleSection(this)"><span>📂 ${esc(g)} (${items.length})${items.some(r => r.nextDate <= localDate()) ? ' ⏰' : ''}</span><span class="toggle-icon">►</span></div>
         <div class="recurring-category-body">${items.map(r => `<div class="recurring-compact-item" id="recurring-item-${r.id}"><div class="recurring-compact-info">
             <span class="recurring-compact-title">${esc(r.desc)}</span><span class="recurring-compact-meta">🔄 ${esc(r.frequency)} • Scad. <strong style="color:${r.nextDate <= localDate() ? 'var(--warning)' : 'inherit'}">${fmtDate(fromYMD(r.nextDate))}</strong> • ${esc(r.type === 'Giroconto' ? `${r.fromAccount} ➡️ ${r.toAccount}` : r.accountName)}</span></div>
-            <div class="recurring-compact-right"><span class="recurring-compact-amount ${r.amount > 0 ? '' : 'variable'}">${r.amount > 0 ? money(r.amount) : 'Variabile'}</span><div class="recurring-compact-actions">
-            <button class="btn-secondary" onclick="executeRecurringAction(${r.id})">▶️ Applica</button><button class="btn-edit" onclick="openRecurringForm(${r.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteRecurringItem(${r.id})">🗑️</button></div></div></div>`).join('')}</div></div>`).join('')
+            <div class="recurring-compact-right"><span class="recurring-compact-amount ${r.amount > 0 ? '' : 'variable'}">${r.amount > 0 ? (r.type === 'Entrata' ? secret : money)(r.amount) : 'Variabile'}</span><div class="recurring-compact-actions">
+            <button class="btn-secondary" onclick="executeRecurringAction(${r.id})">▶️ Applica</button><button class="btn-edit" onclick="openRecurringForm(${r.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteRecurringItem(${r.id})" aria-label="Elimina" title="Elimina">🗑️</button></div></div></div>`).join('')}</div></div>`).join('')
         || '<p class="empty">Nessun promemoria ricorrente.</p>';
 }
 function renderDashboard() {
     const now = new Date(), s = monthTotals(now.getFullYear(), now.getMonth()), f = forecast(now), flow = round2(s.income - s.expense);
-    $('net-worth').textContent = money(total()); $('monthly-income').textContent = money(s.income);
-    $('monthly-expense').textContent = money(s.expense); $('monthly-flow').textContent = money(flow);
-    $('end-month-prediction-text').innerHTML = `Spese variabili: circa ${money(f.daily)}/giorno. Spesa stimata a fine mese <strong>${money(f.expense)}</strong> (incluse ricorrenti in arrivo: ${money(f.upcoming)}), flusso netto previsto <strong style="color:${f.balance >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(f.balance)}</strong>.${f.unknown ? ` Non incluse ${f.unknown} scadenze a importo variabile.` : ''}`;
+    $('net-worth').textContent = secret(total()); $('monthly-income').textContent = secret(s.income);
+    $('monthly-expense').textContent = money(s.expense); $('monthly-flow').textContent = secret(flow);
+    $('end-month-prediction-text').innerHTML = `Spese variabili: circa ${money(f.daily)}/giorno. Spesa stimata a fine mese <strong>${money(f.expense)}</strong> (incluse ricorrenti in arrivo: ${money(f.upcoming)}), flusso netto previsto <strong style="color:${f.balance >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(f.balance)}</strong>.${f.unknown ? ` Non incluse ${f.unknown} scadenze a importo variabile.` : ''}`;
     const pj = projectBalance(now);
-    $('end-month-prediction-text').innerHTML += ` Saldo previsto a fine mese su tutti i conti: <strong style="color:${pj.end >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(pj.end)}</strong>.`
-        + (pj.min < 0 ? ` <strong style="color:var(--danger)">⚠️ Il saldo potrebbe scendere sotto zero intorno al ${fmtDate(fromYMD(pj.minDate))} (minimo ${money(pj.min)}).</strong>` : '');
+    $('end-month-prediction-text').innerHTML += ` Saldo previsto a fine mese su tutti i conti: <strong style="color:${pj.end >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(pj.end)}</strong>.`
+        + (pj.min < 0 ? ` <strong style="color:var(--danger)">⚠️ Il saldo potrebbe scendere sotto zero intorno al ${fmtDate(fromYMD(pj.minDate))} (minimo ${secret(pj.min)}).</strong>` : '');
     renderToday();
     const rate = s.income > 0 ? flow / s.income * 100 : 0;
     $('advice-text').textContent = !s.income && !s.expense ? 'Nessuna transazione questo mese.' : flow < 0 ? '⚠️ Uscite superiori alle entrate!' : rate >= 20 ? `🌟 Risparmiato il ${rate.toFixed(1)}% questo mese.` : 'Gestione stabile.';
@@ -2332,7 +2334,7 @@ function renderManagers() {
         <button class="btn-danger" onclick="deleteCategory(this.parentElement.dataset.type, this.parentElement.dataset.name)">Elimina</button></div></div>`)).join('');
     $('account-list').innerHTML = data.accounts.map((a, i) => `<div class="account-card-item" data-name="${esc(a.name)}"><div class="account-header-row">
         <div class="account-name-area" onclick="setMainAccount(this.closest('[data-name]').dataset.name)" title="Imposta come principale"><span>${esc(a.name)}</span><span class="${a.isMain ? 'main-badge' : 'normal-badge'}">⭐</span></div>
-        <div class="account-balance-area">${money(a.balance)}</div></div><div class="account-actions-row"><div class="account-move-group">
+        <div class="account-balance-area">${secret(a.balance)}</div></div><div class="account-actions-row"><div class="account-move-group">
         <button class="btn-move" onclick="moveAccount(${i},-1)" ${i ? '' : 'disabled'}>▲</button><button class="btn-move" onclick="moveAccount(${i},1)" ${i < data.accounts.length - 1 ? '' : 'disabled'}>▼</button></div>
         <div class="account-mgmt-group"><button class="btn-edit" onclick="reconcileAccount(this.closest('[data-name]').dataset.name)">⚖️ Riconcilia</button><button class="btn-edit" onclick="editAccount(this.closest('[data-name]').dataset.name)">Modifica</button><button class="btn-danger" onclick="deleteAccount(this.closest('[data-name]').dataset.name)">Elimina</button></div></div></div>`).join('') || '<p class="empty">Nessun conto.</p>';
 }
@@ -2487,14 +2489,14 @@ function renderCompare(year, month) {
 }
 function renderYear(year) {
     let inc = 0, exp = 0;
-    const net = v => `<td style="color:${v >= 0 ? 'var(--success)' : 'var(--danger)'}">${money(v)}</td>`;
+    const net = v => `<td style="color:${v >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(v)}</td>`;
     const rows = MONTHS_IT.map((n, m) => {
         const s = monthTotals(year, m); inc += s.income; exp += s.expense;
-        return `<tr><td>${n}</td><td>${money(s.income)}</td><td>${money(s.expense)}</td>${net(round2(s.income - s.expense))}</tr>`;
+        return `<tr><td>${n}</td><td>${secret(s.income)}</td><td>${money(s.expense)}</td>${net(round2(s.income - s.expense))}</tr>`;
     }).join('');
     const rate = inc > 0 ? (inc - exp) / inc * 100 : 0;
     $('year-table').innerHTML = `<table class="year-table"><thead><tr><th scope="col">Mese</th><th scope="col">Entrate</th><th scope="col">Uscite</th><th scope="col">Netto</th></tr></thead><tbody>${rows}</tbody>
-        <tfoot><tr><th scope="row">${year}</th><td>${money(inc)}</td><td>${money(exp)}</td>${net(round2(inc - exp))}</tr></tfoot></table>
+        <tfoot><tr><th scope="row">${year}</th><td>${secret(inc)}</td><td>${money(exp)}</td>${net(round2(inc - exp))}</tr></tfoot></table>
         <p class="empty" style="text-align:left">Tasso di risparmio dell’anno: <strong>${rate.toFixed(1)}%</strong></p>`;
 }
 function netWorthSeries(count) {
@@ -2701,17 +2703,17 @@ function sharedBalances() {
 }
 function renderShared() {
     const bal = sharedBalances(), credit = bal.filter(b => b.balance > 0).reduce((a, b) => a + b.balance, 0), debt = bal.filter(b => b.balance < 0).reduce((a, b) => a - b.balance, 0);
-    $('shared-summary').innerHTML = data.shared.length ? `<div class="budget-info"><span>Ti devono</span><strong style="color:var(--success)">${money(round2(credit))}</strong></div>
-        <div class="budget-info"><span>Devi</span><strong style="color:var(--danger)">${money(round2(debt))}</strong></div>` : '<p class="empty">Nessuna spesa condivisa. Tocca «+ Nuovo» quando anticipi qualcosa per qualcuno.</p>';
+    $('shared-summary').innerHTML = data.shared.length ? `<div class="budget-info"><span>Ti devono</span><strong style="color:var(--success)">${secret(round2(credit))}</strong></div>
+        <div class="budget-info"><span>Devi</span><strong style="color:var(--danger)">${secret(round2(debt))}</strong></div>` : '<p class="empty">Nessuna spesa condivisa. Tocca «+ Nuovo» quando anticipi qualcosa per qualcuno.</p>';
     $('shared-list').innerHTML = bal.map(b => {
         const entries = data.shared.filter(e => e.person === b.person).sort((x, y) => y.date.localeCompare(x.date));
-        const label = b.balance > 0 ? `ti deve <strong style="color:var(--success)">${money(b.balance)}</strong>` : b.balance < 0 ? `devi <strong style="color:var(--danger)">${money(-b.balance)}</strong>` : 'siete in pari';
+        const label = b.balance > 0 ? `ti deve <strong style="color:var(--success)">${secret(b.balance)}</strong>` : b.balance < 0 ? `devi <strong style="color:var(--danger)">${secret(-b.balance)}</strong>` : 'siete in pari';
         return `<div class="budget-item" data-person="${esc(b.person)}"><div class="budget-info"><span><strong>${esc(b.person)}</strong></span><span>${label}</span></div>
             <div class="row-actions" style="margin: 4px 0;"><button class="btn-edit" onclick="openSharedForm(this.closest('[data-person]').dataset.person)">+ Aggiungi</button>
             ${b.balance !== 0 ? `<button class="btn-edit" onclick="openSettleForm(this.closest('[data-person]').dataset.person)">✅ Salda</button>` : ''}</div>
             <details><summary class="empty" style="cursor:pointer;text-align:left">${entries.length} ${entries.length === 1 ? 'voce' : 'voci'}</summary>${entries.map(e => `<div class="budget-info" data-eid="${e.id}" style="font-size:0.75rem;margin:4px 0">
                 <span>${fmtDate(fromYMD(e.date))} • ${esc(e.desc || (e.amount > 0 ? 'Anticipo' : 'Da restituire'))}</span>
-                <span style="color:${e.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${e.amount > 0 ? '+' : '−'}${money(Math.abs(e.amount))} <button class="btn-danger" style="padding:1px 6px" aria-label="Elimina voce" onclick="deleteSharedEntry(Number(this.closest('[data-eid]').dataset.eid))">✕</button></span></div>`).join('')}</details></div>`;
+                <span style="color:${e.amount > 0 ? 'var(--success)' : 'var(--danger)'}">${e.amount > 0 ? '+' : '−'}${secret(Math.abs(e.amount))} <button class="btn-danger" style="padding:1px 6px" aria-label="Elimina voce" onclick="deleteSharedEntry(Number(this.closest('[data-eid]').dataset.eid))">✕</button></span></div>`).join('')}</details></div>`;
     }).join('');
 }
 function openSharedForm(person) {
@@ -2738,7 +2740,7 @@ function deleteSharedEntry(id) { removeWithUndo('Voce eliminata.', () => data.sh
 function openSettleForm(person) {
     const b = sharedBalances().find(x => x.person === person); if (!b || !b.balance) return;
     const toMe = b.balance > 0, amt = Math.abs(b.balance);
-    openModal(`✅ Salda con ${person}`, `<form id="st-form"><p class="empty" style="text-align:left">${toMe ? 'Ti deve' : 'Devi'} <strong>${money(amt)}</strong>.</p>
+    openModal(`✅ Salda con ${person}`, `<form id="st-form"><p class="empty" style="text-align:left">${toMe ? 'Ti deve' : 'Devi'} <strong>${secret(amt)}</strong>.</p>
         <div class="form-group"><label>Importo saldato (€)</label><input type="text" inputmode="decimal" id="st-amount" value="${amt.toFixed(2)}" required></div>
         <label class="check-row"><input type="checkbox" id="st-reg" checked> Registra anche ${toMe ? 'un’entrata' : 'un’uscita'} sul conto</label>
         <div class="form-group"><label>Conto</label><select id="st-acc">${options(data.accounts.map(a => a.name), (data.accounts.find(a => a.isMain) || data.accounts[0])?.name)}</select></div>
@@ -2791,7 +2793,8 @@ function applyBudgetTip(name, to) {
 /* ---------- Riepilogo del mese ---------- */
 let summaryMonth = null;
 const MONTH_LONG = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-function monthSummary(y, m) {
+function monthSummary(y, m, reveal = false) {
+    const S = reveal ? money : secret;
     const cur = monthTotals(y, m), pd = new Date(y, m - 1, 1), prev = monthTotals(pd.getFullYear(), pd.getMonth());
     const key = `${y}-${pad(m + 1)}`, net = round2(cur.income - cur.expense), rate = cur.income > 0 ? net / cur.income * 100 : null;
     const txs = data.transactions.filter(t => t.type === 'Uscita' && !t.adjust && localDate(new Date(t.date)).slice(0, 7) === key);
@@ -2802,7 +2805,7 @@ function monthSummary(y, m) {
     const now = new Date(), last = (y === now.getFullYear() && m === now.getMonth()) ? now.getDate() : daysInMonth(y, m);
     const spentDays = new Set(txs.map(t => localDate(new Date(t.date)))), quiet = last - [...spentDays].filter(d => Number(d.slice(8)) <= last).length;
     const lines = [`📅 Riepilogo di ${MONTH_LONG[m]} ${y}`,
-        `Entrate ${money(cur.income)} • Uscite ${money(cur.expense)} • Netto ${money(net)}${rate !== null ? ` (risparmio ${rate.toFixed(0)}%)` : ''}`];
+        `Entrate ${S(cur.income)} • Uscite ${money(cur.expense)} • Netto ${S(net)}${rate !== null ? ` (risparmio ${rate.toFixed(0)}%)` : ''}`];
     if (prev.expense > 0) { const d = round2(cur.expense - prev.expense); lines.push(`Rispetto a ${MONTH_LONG[pd.getMonth()]}: uscite ${d > 0 ? '+' : d < 0 ? '−' : ''}${money(Math.abs(d))} (${(d / prev.expense * 100).toFixed(0)}%)`); }
     if (top.length) lines.push('Le spese maggiori: ' + top.map(([n, v]) => `${n} ${money(v)}`).join(', '));
     if (grow) lines.push(`Aumento maggiore: ${grow[0]} (+${money(grow[1])})`);
@@ -2823,7 +2826,7 @@ function openMonthSummary(y, m) {
         ${r.empty ? '' : '<button type="button" id="sum-share">📤 Condividi</button>'}`);
     const b = $('sum-share');
     if (b) b.onclick = async () => {
-        const text = r.lines.join('\n');
+        const full = monthSummary(y, m, true).lines, text = full.join('\n');
         try { if (navigator.share) await navigator.share({ title: r.lines[0], text }); else { await navigator.clipboard.writeText(text); showToast('Riepilogo copiato.'); } }
         catch (e) { if (e && e.name !== 'AbortError') showToast('Condivisione non riuscita.'); }
     };
