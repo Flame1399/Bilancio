@@ -715,6 +715,104 @@
             .tab-content.active > *, .value, #today-amount { animation: none !important; }
             html { scroll-behavior: auto; }
         }
+
+        /* =====================================================================
+           v4.0 – identità visiva: icone a linea, barra in basso, scheda principale
+           ===================================================================== */
+        :root { --primary: #4f7df3; --primary-hover: #3f68d8; --primary-soft: rgba(79, 125, 243, 0.15); --primary-grad: linear-gradient(135deg, #5b8cff 0%, #4f6cf0 55%, #6a5cf0 100%); --accent-text: #9db8ff; }
+        [data-theme="light"] { --primary-soft: rgba(79, 125, 243, 0.11); --accent-text: #3f68d8; }
+        body { background-image: radial-gradient(60% 40% at 50% -10%, rgba(79, 125, 243, 0.17), transparent 70%); font-feature-settings: "tnum" 1, "cv11" 1; }
+        .value.patrimony, .account-balance-area, .btn-edit, .t-tag, .advice-box h3 { color: var(--accent-text) !important; }
+        .nav-item.active, [data-theme="dark"] .nav-item.active { color: var(--accent-text); }
+        .recurring-category-header { color: var(--accent-text); }
+
+        /* icone */
+        .ico { width: 1.2em; height: 1.2em; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.22em; margin-right: 0.5em; flex-shrink: 0; }
+        .ico-only, .menu-btn .ico, .theme-btn .ico, .sidebar-close .ico, .btn-edit .ico, .btn-danger .ico, .fab-item > span .ico { margin-right: 0; }
+        .menu-btn .ico, .theme-btn .ico { width: 20px; height: 20px; }
+        h2 .ico, h3 .ico { color: var(--accent-text); width: 1.15em; height: 1.15em; }
+        .btn-edit .ico, .btn-danger .ico { width: 16px; height: 16px; }
+        .btn-edit, .btn-danger { display: inline-flex; align-items: center; justify-content: center; }
+        .nav-item .ico { width: 20px; height: 20px; margin-right: 12px; opacity: 0.85; }
+        .nav-item.active .ico { opacity: 1; }
+        .sidebar .btn-secondary .ico { width: 18px; height: 18px; margin-right: 12px; color: var(--accent-text); }
+        .fab-item .ico { width: 20px; height: 20px; }
+
+        /* scheda principale del patrimonio */
+        .dashboard-grid .stat-box:first-child { text-align: left; padding: 20px 18px 14px; background: linear-gradient(155deg, var(--primary-soft), var(--card-bg) 75%); overflow: hidden; }
+        .dashboard-grid .stat-box:first-child h3 { justify-content: flex-start; }
+        .dashboard-grid .stat-box:first-child .value { font-size: 2.3rem; letter-spacing: -1px; line-height: 1.1; }
+        #hero-trend { margin: 12px -18px -14px; color: var(--accent-text); }
+        #hero-spark { display: block; width: 100%; height: 56px; }
+        #hero-delta { font-size: 0.74rem; font-weight: 600; padding: 4px 18px 12px; background: transparent; }
+        #hero-delta .up { color: var(--success); } #hero-delta .down { color: var(--danger); } #hero-delta .muted { color: var(--text-light); font-weight: 400; }
+
+        /* azioni rapide */
+        .quick-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        button.qa { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px 4px !important; background: var(--card-bg) !important; background-image: none !important; color: var(--text) !important;
+            border: 1px solid var(--card-border) !important; border-radius: var(--radius-lg) !important; box-shadow: var(--shadow-card) !important; font-size: 0.76rem !important; font-weight: 700 !important; width: auto !important; }
+        button.qa .ico { width: 24px; height: 24px; margin: 0; padding: 8px; box-sizing: content-box; border-radius: 14px; background: var(--primary-soft); color: var(--accent-text); }
+        button.qa:active { transform: scale(0.95); }
+
+        /* barra di navigazione in basso */
+        #bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 500; display: flex; justify-content: space-around; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+            background: color-mix(in srgb, var(--card-bg) 88%, transparent); -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); border-top: 1px solid var(--card-border); }
+        #bottom-nav .bn-item { all: unset; box-sizing: border-box; flex: 1; max-width: 110px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 14px; color: var(--text-light); font-size: 0.64rem; font-weight: 600; cursor: pointer; transition: color 0.2s, background 0.2s, transform 0.2s var(--ease); -webkit-tap-highlight-color: transparent; }
+        #bottom-nav .bn-item .ico { width: 22px; height: 22px; margin: 0; }
+        #bottom-nav .bn-item.active { color: var(--accent-text); }
+        #bottom-nav .bn-item.active .ico { stroke-width: 2.3; }
+        #bottom-nav .bn-item:active { transform: scale(0.92); }
+        #bottom-nav .bn-item:focus-visible { outline: 2px solid var(--primary); }
+        .fab-container { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
+        body { padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
+        #toast-container { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(120px); }
+        #toast-container.show { transform: translateX(-50%) translateY(0); }
+
+        /* movimenti raggruppati per giorno, categoria in un cerchio */
+        .day-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: var(--text-light); padding: 14px 2px 4px; }
+        .day-head:first-child { padding-top: 2px; }
+        .transaction-badge { font-size: 1.05rem; width: 38px; height: 38px; border-radius: 50%; }
+        .transaction-badge .ico { margin: 0; width: 18px; height: 18px; }
+        .transaction-badge.uscita { background: rgba(239, 68, 68, 0.12); }
+        .transaction-badge.entrata { background: rgba(16, 185, 129, 0.14); }
+        .transaction-badge.giroconto { background: rgba(79, 125, 243, 0.14); color: var(--accent-text); }
+        .transaction-card { gap: 8px; }
+        .transaction-card .row-actions { opacity: 0.9; }
+        .ico-wrap { display: inline-flex; align-items: center; min-width: 0; }
+        .bn-item .ico-wrap, .nav-item .ico-wrap, .btn-secondary .ico-wrap, .qa .ico-wrap { display: inline-flex; }
+        #bottom-nav .bn-item { text-align: center; }
+        #bottom-nav .bn-item > .ico { margin: 0; }
+        .qa .ico-wrap { flex-direction: column; gap: 7px; }
+        #bottom-nav .bn-item .ico-wrap { flex-direction: column; gap: 3px; }
+        #bottom-nav .bn-item .ico-wrap .ico { margin: 0; }
+
+        #bottom-nav .bn-item.has-badge .ico-wrap { position: relative; }
+        #bottom-nav .bn-item.has-badge .ico-wrap::after { content: ''; position: absolute; top: -2px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--warning); border: 2px solid var(--card-bg); }
+        .sidebar-nav .nav-item { margin-bottom: 2px; }
+
+/* ---------- v4.2 Investimenti ---------- */
+.inv-hero { text-align: left; background: linear-gradient(155deg, var(--primary-soft), var(--card-bg) 75%); }
+.inv-hero small { display: block; color: var(--text-light); font-size: .64rem; letter-spacing: .6px; text-transform: uppercase; font-weight: 600; }
+.inv-big { font-size: 2.1rem; font-weight: 800; letter-spacing: -1px; margin: 4px 0; color: var(--accent-text); }
+.inv-pl { display: flex; gap: 12px; font-size: .78rem; font-weight: 700; flex-wrap: wrap; }
+.inv-donut { display: flex; align-items: center; gap: 16px; }
+.inv-donut svg { width: 120px; height: 120px; flex-shrink: 0; }
+.inv-legend { flex: 1; min-width: 0; }
+.inv-lg { display: flex; align-items: center; gap: 8px; font-size: .78rem; margin: 6px 0; }
+.inv-lg span { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.inv-lg b { margin-left: auto; padding-left: 10px; }
+.inv-pos { padding: 13px 0; border-bottom: 1px solid var(--card-border); }
+.inv-pos:last-child { border-bottom: none; }
+.inv-top { display: flex; align-items: center; gap: 10px; }
+.inv-tick { width: 42px; height: 42px; border-radius: 50%; background: var(--primary-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center; font-size: .62rem; font-weight: 800; flex-shrink: 0; }
+.inv-name { flex: 1; min-width: 0; }
+.inv-name strong, .inv-val strong { display: block; font-size: .88rem; }
+.inv-name small, .inv-val small { display: block; font-size: .68rem; color: var(--text-light); margin-top: 2px; }
+.inv-val { text-align: right; }
+.inv-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: .68rem; color: var(--text-light); flex-wrap: wrap; }
+.inv-acts, .inv-head-acts { display: inline-flex; gap: 6px; align-items: center; }
+.inv-total { border-top: 1px solid var(--card-border); padding-top: 8px; }
+.inv-disc { font-size: .68rem; color: var(--text-light); line-height: 1.4; padding: 4px 6px; }
 </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -759,7 +857,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v3.9</span>
+            <span class="app-version-tag">Versione v4.2</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
@@ -770,17 +868,15 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v3.9</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.2</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
+        <div class="sidebar-section-title" style="margin-top:0">Altre sezioni</div>
         <div class="sidebar-nav">
-            <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this, true)">📊 Dashboard</button>
-            <button class="nav-item" data-tab="transactions" onclick="switchTab('transactions', this, true)">💳 Transazioni</button>
-            <button class="nav-item" data-tab="patrimony" onclick="switchTab('patrimony', this, true)">💰 Patrimonio</button>
             <button class="nav-item" data-tab="categories" onclick="switchTab('categories', this, true)">🏷️ Categorie</button>
+            <button class="nav-item" data-tab="investments" onclick="switchTab('investments', this, true)">📈 Investimenti</button>
             <button class="nav-item" data-tab="savings" onclick="switchTab('savings', this, true)">🎯 Obiettivi & Risparmio</button>
             <button class="nav-item" data-tab="recurring" onclick="switchTab('recurring', this, true)">🔄 Ricorrenti <span id="recurring-badge" style="display:none; background:var(--warning); color:#000; font-size:0.55rem; padding:1px 4px; border-radius:6px; font-weight:800; margin-left:auto;">PROMEMORIA</span></button>
-            <button class="nav-item" data-tab="analytics" onclick="switchTab('analytics', this, true)">📈 Analisi & Report</button>
         </div>
 
         <div class="sidebar-section-title">Sicurezza & Notifiche</div>
@@ -815,6 +911,12 @@
                     Patrimonio Netto
                 </h3>
                 <div class="value patrimony" id="net-worth">€ 0.00</div>
+                <div id="hero-trend" style="display:none"><svg id="hero-spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-label="Andamento del patrimonio negli ultimi mesi" role="img"></svg><div id="hero-delta"></div></div>
+            </div>
+            <div class="quick-actions">
+                <button type="button" class="qa" onclick="openTransactionForm(undefined,{type:'Uscita'})">📤 Spesa</button>
+                <button type="button" class="qa" onclick="openTransactionForm(undefined,{type:'Entrata'})">📥 Entrata</button>
+                <button type="button" class="qa" onclick="openMailImport()">📧 Importa</button>
             </div>
             <div class="stat-box">
                 <h3>Flusso Mensile</h3>
@@ -955,6 +1057,8 @@
             <div id="account-list"></div>
         </div>
     </div>
+
+    <div id="tab-investments" class="tab-content"><div id="inv-content"></div></div>
 
     <div id="tab-categories" class="tab-content">
         <div class="card">
@@ -1206,6 +1310,14 @@
     </div>
 
     <!-- FAB Container con pointer-events ottimizzato per evitare blocchi invisibili dei tocchi -->
+    <nav id="bottom-nav" aria-label="Sezioni principali">
+        <button type="button" class="bn-item active" data-tab="dashboard" onclick="switchTab('dashboard')">📊<span>Home</span></button>
+        <button type="button" class="bn-item" data-tab="transactions" onclick="switchTab('transactions')">💳<span>Movimenti</span></button>
+        <button type="button" class="bn-item" data-tab="patrimony" onclick="switchTab('patrimony')">💰<span>Conti</span></button>
+        <button type="button" class="bn-item" data-tab="analytics" onclick="switchTab('analytics')">📈<span>Analisi</span></button>
+        <button type="button" class="bn-item" id="bn-more" onclick="toggleSidebar()">☰<span>Altro</span></button>
+    </nav>
+
     <div class="fab-container" id="fab-container">
         <div class="fab-menu" id="fab-menu">
             <button class="fab-item" onclick="openQuickModal('transaction')" title="Nuova Transazione">
@@ -1231,7 +1343,7 @@
     </div>
 
     <script>
-const APP_VERSION = '3.9';
+const APP_VERSION = '4.2';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1239,11 +1351,12 @@ const PAGE = 40;
 const KEY_BACKUP = 'smart_budget_last_backup';
 const BACKUP_DAYS = 30;
 const LOCK_AFTER_MS = 60000;
-const SCHEMA = 4;
+const SCHEMA = 5;
 const KEY_VAULT = 'smart_budget_vault';
 const UNSORTED = 'Da classificare';
 const $ = id => document.getElementById(id);
 
+const INV_KINDS = ['ETF', 'Azione', 'Obbligazione', 'Crypto', 'Altro'];
 /* ---------- Utilità ---------- */
 const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 function parseAmount(v) {
@@ -1280,7 +1393,7 @@ function defaultData() {
                      cat('Trasporti / Auto', 150, '🚗'), cat('Svago & Ristoranti', 120, '🍕'), cat('Salute & Sport', 80, '💊')],
             Entrata: [cat('Stipendio', 0, '💰'), cat('Investimenti / Extra', 0, '📈')]
         },
-        transactions: [], accounts: [{ name: 'Conto Corrente', balance: 0, isMain: true }], recurring: [], jars: [], templates: [], rules: [], pending: [], seenMail: [], cardMap: {}, shared: [], schemaVersion: SCHEMA
+        transactions: [], accounts: [{ name: 'Conto Corrente', balance: 0, isMain: true }], recurring: [], jars: [], templates: [], rules: [], pending: [], seenMail: [], cardMap: {}, shared: [], investments: [], schemaVersion: SCHEMA
     };
 }
 
@@ -1315,6 +1428,11 @@ function normalize(raw) {
                      frequency: str(r.frequency) || 'Mensile', nextDate, anchorDay: Number(r.anchorDay) || fromYMD(nextDate).getDate() };
         }),
         shared: list(raw.shared).filter(e => str(e.person).trim()).map(e => ({ id: id(e.id), person: str(e.person).trim().slice(0, 60), amount: num(e.amount), desc: str(e.desc).slice(0, 120), date: isYMD(e.date) ? e.date : localDate() })),
+        investments: list(raw.investments).filter(p => str(p.name).trim()).map(p => {
+            const rn = (v, d) => Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v) * 10 ** d) / 10 ** d : 0;
+            const avg = rn(p.avg, 6);
+            return { id: id(p.id), kind: INV_KINDS.includes(p.kind) ? p.kind : 'Altro', name: str(p.name).trim().slice(0, 40), qty: rn(p.qty, 8), avg, price: p.price === undefined ? avg : rn(p.price, 6), updated: isYMD(p.updated) ? p.updated : '' };
+        }),
         pending: list(raw.pending).map(p => ({ id: id(p.id), type: p.type === 'Entrata' ? 'Entrata' : 'Uscita', amount: num(p.amount), desc: str(p.desc),
             date: isYMD(p.date) ? p.date : localDate(), card: str(p.card), accountName: str(p.accountName), category: str(p.category), hash: str(p.hash), dup: !!p.dup })),
         seenMail: Array.isArray(raw.seenMail) ? raw.seenMail.map(String).slice(-1000) : [],
@@ -1751,10 +1869,12 @@ function switchTab(tab, btn, fromSidebar = false) {
     document.querySelectorAll('.nav-item').forEach(e => e.removeAttribute('aria-current'));
     $('tab-' + tab).classList.add('active');
     const navBtn = btn || document.querySelector(`.nav-item[data-tab="${tab}"]`);
-    navBtn.classList.add('active'); navBtn.setAttribute('aria-current', 'page');
+    if (navBtn) { navBtn.classList.add('active'); navBtn.setAttribute('aria-current', 'page'); }
+    syncBottomNav(tab);
     if (fromSidebar) closeSidebar();
     window.scrollTo({ top: 0 });
     if (tab === 'analytics') renderAnalytics();
+    if (tab === 'investments') renderInvestments();
     if (tab === 'savings') updateSavingsPlanUI();
 }
 function toggleTheme() {
@@ -2461,12 +2581,19 @@ function renderTransactions() {
     $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${secret(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong> • Netto <strong>${secret(round2(sum('Entrata') - sum('Uscita')))}</strong>`;
     $('filter-reset').style.display = filtersActive() ? '' : 'none';
     const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
+    const grouped = ['new', 'old'].includes($('filter-sort').value);
+    const dayLabel = key => { const today = localDate(), yest = localDate(new Date(Date.now() - 86400000)); if (key === today) return 'Oggi'; if (key === yest) return 'Ieri';
+        const l = fromYMD(key).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) }); return l.charAt(0).toUpperCase() + l.slice(1); };
+    let lastDay = '';
+    const dayTotal = key => round2(all.filter(x => x.type === 'Uscita' && !x.adjust && localDate(new Date(x.date)) === key).reduce((a, x) => a + x.amount, 0));
     $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
+        const dk = localDate(new Date(t.date)); let head = '';
+        if (grouped && dk !== lastDay) { lastDay = dk; const tot = dayTotal(dk); head = `<div class="day-head"><span>${esc(dayLabel(dk))}</span>${tot > 0 ? `<span>−${money(tot)}</span>` : ''}</div>`; }
         const transfer = t.type === 'Giroconto', kind = t.type.toLowerCase(), sign = transfer ? '' : t.type === 'Entrata' ? '+' : '-';
         const cat = !transfer && data.categories[t.type].find(c => c.name === t.category);
         const meta = transfer ? `Da <strong>${esc(t.fromAccount)}</strong> a <strong>${esc(t.toAccount)}</strong>` : `<span class="t-tag">${esc(cat?.emoji || '🏷️')} ${esc(t.category)}</span> • ${esc(t.accountName)}`;
-        return `<div class="transaction-card" data-id="${t.id}"><div class="transaction-left"><div class="transaction-badge ${kind}">${sign || '🔄'}</div>
-            <div class="transaction-details"><span class="t-desc">${desc(t.desc)}</span><span class="t-meta">${meta} • ${fmtDate(new Date(t.date))}</span></div></div>
+        return `${head}<div class="transaction-card" data-id="${t.id}"><div class="transaction-left"><div class="transaction-badge ${kind}">${transfer ? ico('repeat') : esc(cat?.emoji || '🏷️')}</div>
+            <div class="transaction-details"><span class="t-desc">${desc(t.desc)}</span><span class="t-meta">${meta}${grouped ? '' : ` • ${fmtDate(new Date(t.date))}`}</span></div></div>
             <div class="transaction-right"><span class="transaction-amount ${kind}">${sign}${(t.type === 'Entrata' ? secret : money)(t.amount)}</span><div class="row-actions">
             ${t.adjust ? '' : `<button class="btn-edit" onclick="openTransactionForm(${t.id})" aria-label="Modifica">✏️</button>`}<button class="btn-danger" onclick="deleteTransaction(${t.id})">Elimina</button></div></div></div>`;
     }).join('') || '<p class="empty">Nessun movimento.</p>')
@@ -2480,6 +2607,7 @@ function toggleSection(el) {
 function renderRecurring() {
     const due = dueItems().length, badge = $('recurring-badge');
     badge.style.display = due ? 'inline-block' : 'none'; badge.textContent = `${due} DA FARE`;
+    $('bn-more').classList.toggle('has-badge', due > 0);
     const groups = {};
     [...data.recurring].sort((a, b) => a.nextDate.localeCompare(b.nextDate)).forEach(r => (groups[groupOf(r)] ||= []).push(r));
     $('recurring-list').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="recurring-category-section ${openSections.has(g) ? 'open' : ''}">
@@ -2492,7 +2620,7 @@ function renderRecurring() {
 }
 function renderDashboard() {
     const now = new Date(), s = monthTotals(now.getFullYear(), now.getMonth()), f = forecast(now), flow = round2(s.income - s.expense);
-    $('net-worth').textContent = secret(total()); $('monthly-income').textContent = secret(s.income);
+    $('net-worth').textContent = secret(netWorth()); $('monthly-income').textContent = secret(s.income);
     $('monthly-expense').textContent = money(s.expense); $('monthly-flow').textContent = secret(flow);
     $('end-month-prediction-text').innerHTML = `Spese variabili: circa ${money(f.daily)}/giorno. Spesa stimata a fine mese <strong>${money(f.expense)}</strong> (incluse ricorrenti in arrivo: ${money(f.upcoming)}), flusso netto previsto <strong style="color:${f.balance >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(f.balance)}</strong>.${f.unknown ? ` Non incluse ${f.unknown} scadenze a importo variabile.` : ''}`;
     const pj = projectBalance(now);
@@ -2526,10 +2654,10 @@ function renderBackupNotice() {
     $('backup-notice-text').textContent = last ? `Ultimo backup ${days} giorni fa.` : 'Non risulta ancora nessun backup.';
 }
 function renderApp() {
-    renderBackupNotice();
+    renderBackupNotice(); renderHero();
     const eye = $('eye-btn'); eye.textContent = hideAccounts ? '🙈' : '👁️';
     eye.setAttribute('aria-pressed', String(hideAccounts)); eye.setAttribute('aria-label', hideAccounts ? 'Mostra gli importi' : 'Nascondi gli importi');
-    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderShared(); renderBudgetTips(); renderSummaryBanner(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
+    renderDashboard(); renderManagers(); renderTransactions(); renderRecurring(); renderSubscriptions(); renderShared(); renderBudgetTips(); renderSummaryBanner(); renderInvestments(); renderTemplates(); renderRules(); renderPending(); updateSavingsPlanUI(); renderAnalytics();
 }
 
 /* ---------- Backup ---------- */
@@ -2687,7 +2815,7 @@ function netWorthSeries(count) {
         const k = localDate(new Date(t.date)).slice(0, 7);
         delta[k] = (delta[k] || 0) + (t.type === 'Entrata' ? t.amount : -t.amount);
     });
-    const now = new Date(), out = []; let cur = total();
+    const now = new Date(), out = []; let cur = netWorth();
     for (let i = 0; i < count; i++) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1), key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
         out.unshift({ label: d.toLocaleString('it-IT', { month: 'short', year: '2-digit' }), value: round2(cur) });
@@ -3343,6 +3471,84 @@ function commitImport() {
     imp = null; closeQuickModal();
 }
 
+/* ---------- Icone (linee uniformi, al posto delle emoji dell'interfaccia) ---------- */
+const ICONS = {
+    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/>',
+    wallet: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H19v14H5.5A2.5 2.5 0 0 1 3 16.5z"/><path d="M19 9h-4a2 2 0 0 0 0 4h4"/>',
+    tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+    repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+    bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/>',
+    eye: '<path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.3 0 10 7 10 7a17 17 0 0 1-3.2 4M6.3 6.6C3.7 8.4 2 12 2 12s3.7 7 10 7a9.6 9.6 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+    jar: '<path d="M7 4h10M8 4v2.5C5.5 8 5 10 5 12v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6c0-2-.5-4-3-5.5V4"/><path d="M5 12h14"/>',
+    gem: '<path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M9 4l3 5 3-5M12 20L9 9m3 11l3-11"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
+    zap: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    tool: '<path d="M14.5 6.5a4 4 0 0 0 5 5L10 21a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5l-2-2"/>',
+    check: '<path d="M4 12.5l5 5L20 6.5"/>',
+    phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18.5h2"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>',
+    play: '<path d="M7 4.5l12 7.5-12 7.5z"/>',
+    folder: '<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2.5h6.5A2.5 2.5 0 0 1 21 9v8.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    arrowdown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    arrowup: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    dots: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
+};
+const ico = (name, size) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"${size ? ` style="width:${size}px;height:${size}px"` : ''}>${ICONS[name] || ''}</svg>`;
+const EMOJI_ICON = { '📊': 'home', '💳': 'card', '💰': 'wallet', '🏷️': 'tag', '🏷': 'tag', '🎯': 'target', '🔄': 'repeat', '🔁': 'repeat', '📈': 'trend', '🔑': 'key', '🔒': 'lock', '🔐': 'lock',
+    '🛡️': 'shield', '🛡': 'shield', '🔔': 'bell', '💾': 'save', '📥': 'download', '📤': 'upload', '🏦': 'bank', '📅': 'calendar', '📆': 'calendar', '🗓️': 'calendar', '🩺': 'pulse',
+    '📧': 'mail', '🙈': 'eyeoff', '👁️': 'eye', '👁': 'eye', '☀️': 'sun', '☀': 'sun', '🌙': 'moon', '☰': 'menu', '✕': 'x', '🤝': 'users', '🏺': 'jar', '💎': 'gem', '🧠': 'spark',
+    '🔮': 'spark', '⚡': 'zap', '🔧': 'tool', '✅': 'check', '📱': 'phone', '✏️': 'edit', '✏': 'edit', '🗑️': 'trash', '🗑': 'trash', '▶️': 'play', '📂': 'folder', '📋': 'chart' };
+const EMOJI_RE = new RegExp('^\\s*(' + Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?\\s*');
+const ENHANCE_SEL = 'h2, h3, h2 > span:first-child, .nav-item, .sidebar .btn-secondary, .sidebar > div > button, .fab-item > span:first-child, #eye-btn, #theme-toggle-icon, .menu-btn, .sidebar-close, .btn-edit, .btn-danger, .btn-secondary, .qa, .sheet-title, .bn-item';
+function enhanceIcons(root = document.body) {
+    root.querySelectorAll(ENHANCE_SEL).forEach(el => {
+        const n = el.firstChild;
+        if (!n || n.nodeType !== 3) return;
+        const m = n.nodeValue.match(EMOJI_RE);
+        if (!m) return;
+        const only = !n.nodeValue.slice(m[0].length).trim() && !n.nextSibling;
+        n.nodeValue = n.nodeValue.slice(m[0].length);
+        const name = m[1] === '📊' && !el.matches('.nav-item, .bn-item') ? 'chart' : EMOJI_ICON[m[1]];
+        const holder = document.createElement('span');
+        holder.innerHTML = ico(name);
+        const svg = holder.firstChild;
+        if (only) { svg.classList.add('ico-only'); el.insertBefore(svg, el.firstChild); return; }
+        const wrap = document.createElement('span');   // icona e testo restano uniti (utile nei titoli con pulsanti a lato)
+        wrap.className = 'ico-wrap'; wrap.appendChild(svg); wrap.appendChild(n);
+        el.insertBefore(wrap, el.firstChild);
+    });
+}
+let enhanceQueued = false;
+function initIcons() {
+    enhanceIcons();
+    new MutationObserver(() => {
+        if (enhanceQueued) return; enhanceQueued = true;
+        requestAnimationFrame(() => { enhanceQueued = false; enhanceIcons(); });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
 /* ---------- Stato archiviazione ---------- */
 async function renderStorageStatus() {
     const el = $('storage-status'); if (!el) return;
@@ -3374,6 +3580,139 @@ async function initStorage() {
     renderStorageStatus();
 }
 
+/* ---------- Scheda principale, azioni rapide e barra in basso ---------- */
+function sparkPath(values, w, h, pad = 3) {
+    const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+    const pts = values.map((v, i) => [pad + i * (w - 2 * pad) / Math.max(1, values.length - 1), h - pad - (v - min) / span * (h - 2 * pad)]);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
+    return { line, area: `${line}L${pts[pts.length - 1][0].toFixed(1)},${h}L${pts[0][0].toFixed(1)},${h}Z`, last: pts[pts.length - 1] };
+}
+function renderHero() {
+    const box = $('hero-trend'); if (!box) return;
+    const series = netWorthSeries(7).map(x => x.value);
+    const show = !hideAccounts && data.accounts.length && series.some(v => v !== series[0]);
+    box.style.display = show ? 'block' : 'none';
+    if (!show) { $('hero-delta').textContent = ''; return; }
+    const sp = sparkPath(series, 300, 56), d = round2(series[series.length - 1] - series[series.length - 2]);
+    $('hero-spark').innerHTML = `<defs><linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        <path d="${sp.area}" fill="url(#spk)"/><path d="${sp.line}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${sp.last[0]}" cy="${sp.last[1]}" r="3.2" fill="currentColor"/>`;
+    $('hero-delta').innerHTML = `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${d >= 0 ? '+' : '−'}${money(Math.abs(d))}</span> <span class="muted">rispetto al mese scorso</span>`;
+}
+function syncBottomNav(tab) {
+    const main = ['dashboard', 'transactions', 'patrimony', 'analytics'];
+    document.querySelectorAll('.bn-item').forEach(b => {
+        const on = b.dataset.tab ? b.dataset.tab === tab : !main.includes(tab);
+        b.classList.toggle('active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+}
+/* ---------- Investimenti (inserimento manuale dei prezzi) ---------- */
+const INV_COLORS = { ETF: '#4f7df3', Azione: '#f59e0b', Obbligazione: '#10b981', Crypto: '#c084fc', Altro: '#94a3b8' };
+const INV_KIND_LABEL = { ETF: 'ETF', Azione: 'Azioni', Obbligazione: 'Obbligazioni', Crypto: 'Crypto', Altro: 'Altro' };
+const roundN = (n, d) => Math.round((Number(n) + Number.EPSILON) * 10 ** d) / 10 ** d;
+// Quantità e prezzi accettano più decimali dei normali importi (es. 0,045 BTC)
+function parseDec(v, dec = 8) {
+    let s = String(v ?? '').replace(/[\s€]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    return /^(\d+(\.\d*)?|\.\d+)$/.test(s) ? roundN(s, dec) : NaN;
+}
+const NUM_QTY = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 8, useGrouping: 'always' });
+const NUM_PRICE = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: 'always' });
+const invValue = p => round2(p.qty * p.price);
+const invCost = p => round2(p.qty * p.avg);
+const portfolioValue = () => round2((data.investments || []).reduce((s, p) => s + invValue(p), 0));
+const netWorth = () => round2(total() + portfolioValue());
+const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '');
+const pctText = (a, b) => b > 0 ? `${sgn(a - b)}${NUM_IT.format(Math.abs((a - b) / b * 100))}%` : '—';
+function invHidden(text) { return hideAccounts ? '••••' : text; }
+function renderInvestments() {
+    const box = $('inv-content'); if (!box) return;
+    const list = [...(data.investments || [])].sort((a, b) => invValue(b) - invValue(a));
+    const value = portfolioValue(), cost = round2(list.reduce((s, p) => s + invCost(p), 0)), pl = round2(value - cost);
+    if (!list.length) {
+        box.innerHTML = `<div class="card"><h2><span>📈 Investimenti</span><button class="btn-edit" onclick="openInvestmentForm()">+ Nuova</button></h2>
+            <p class="empty">Nessuna posizione. Aggiungi ETF, azioni, obbligazioni o crypto e aggiorna i prezzi quando vuoi: il valore entra nel patrimonio.</p></div>${invDisclaimer()}`;
+        return;
+    }
+    const byKind = {}; list.forEach(p => { byKind[p.kind] = round2((byKind[p.kind] || 0) + invValue(p)); });
+    const kinds = Object.entries(byKind).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    let off = 0;
+    const segs = kinds.map(([k, v]) => { const pc = value > 0 ? v / value * 100 : 0, s = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${INV_COLORS[k]}" stroke-width="5.5" stroke-dasharray="${Math.max(0, pc - 0.6).toFixed(2)} ${(100 - Math.max(0, pc - 0.6)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 21 21)"/>`; off += pc; return s; }).join('');
+    const legend = kinds.map(([k, v]) => `<div class="inv-lg"><span style="background:${INV_COLORS[k]}"></span>${INV_KIND_LABEL[k]}<b>${NUM_IT.format(value > 0 ? v / value * 100 : 0)}%</b></div>`).join('');
+    const plColor = pl >= 0 ? 'var(--success)' : 'var(--danger)';
+    const rows = list.map(p => {
+        const v = invValue(p), c = invCost(p), d = round2(v - c), col = d >= 0 ? 'var(--success)' : 'var(--danger)';
+        return `<div class="inv-pos" data-iid="${p.id}"><div class="inv-top"><div class="inv-tick">${esc(p.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4).toUpperCase() || '•')}</div>
+            <div class="inv-name"><strong>${esc(p.name)}</strong><small>${INV_KIND_LABEL[p.kind] === 'Azioni' ? 'Azione' : p.kind} • ${hideAccounts ? '••' : NUM_QTY.format(p.qty)} × ${hideAccounts ? '€ ••••' : '€ ' + NUM_PRICE.format(p.price)}</small></div>
+            <div class="inv-val"><strong>${secret(v)}</strong><small style="color:${col}">${hideAccounts ? '••••' : sgn(d) + NUM_IT.format(Math.abs(d)) + ' (' + pctText(v, c) + ')'}</small></div></div>
+            <div class="inv-bot"><span>Carico medio ${hideAccounts ? '€ ••••' : '€ ' + NUM_PRICE.format(p.avg)}${p.updated ? ' • agg. ' + fmtDate(fromYMD(p.updated)) : ''}</span>
+            <span class="inv-acts"><button class="btn-edit" onclick="openPriceForm(${p.id})">🔄 Prezzo</button><button class="btn-edit" onclick="openInvestmentForm(${p.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteInvestment(${p.id})" aria-label="Elimina posizione">Elimina</button></span></div></div>`;
+    }).join('');
+    box.innerHTML = `<div class="card inv-hero"><small>Valore del portafoglio</small><div class="inv-big">${secret(value)}</div>
+        <div class="inv-pl"><span style="color:${plColor}">${hideAccounts ? '€ ••••••' : (pl >= 0 ? '▲ ' : '▼ ') + sgn(pl) + money(Math.abs(pl)) + ' (' + pctText(value, cost) + ')'}</span><span class="muted">su ${secret(cost)} investiti</span></div></div>
+        <div class="card"><h2>Ripartizione</h2><div class="inv-donut"><svg viewBox="0 0 42 42" role="img" aria-label="Ripartizione del portafoglio">${segs}<text x="21" y="21" text-anchor="middle" fill="currentColor" font-size="7" font-weight="800">${list.length}</text><text x="21" y="26" text-anchor="middle" fill="currentColor" font-size="3" opacity=".6">${list.length === 1 ? 'posizione' : 'posizioni'}</text></svg><div class="inv-legend">${legend}</div></div></div>
+        <div class="card"><h2><span>Le tue posizioni</span><span class="inv-head-acts"><button class="btn-edit" onclick="openPricesForm()">🔄 Prezzi</button><button class="btn-edit" onclick="openInvestmentForm()">+ Nuova</button></span></h2>${rows}</div>
+        <div class="card"><h2>Nel patrimonio</h2><div class="budget-info"><span>Conti</span><strong>${secret(total())}</strong></div><div class="budget-info"><span>Investimenti</span><strong>${secret(value)}</strong></div>
+        <div class="budget-info inv-total"><span><strong>Patrimonio totale</strong></span><strong style="color:var(--accent-text)">${secret(netWorth())}</strong></div></div>${invDisclaimer()}`;
+}
+const invDisclaimer = () => `<p class="inv-disc">Strumento informativo: non costituisce consulenza finanziaria né invito a investire. I prezzi sono quelli inseriti da te.</p>`;
+function openInvestmentForm(id) {
+    const p = id ? data.investments.find(x => x.id === id) : null;
+    const accs = data.accounts.map(a => `<option value="${esc(a.name)}" ${a.isMain ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+    openModal(p ? 'Modifica posizione' : '📈 Nuova posizione', `<form id="inv-form">
+        <div class="form-group"><label>Tipo</label><select id="inv-kind">${INV_KINDS.map(k => `<option ${p && p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Nome o simbolo</label><input type="text" id="inv-name" maxlength="40" value="${esc(p?.name || '')}" placeholder="Es. VWCE, Bitcoin" required autocomplete="off"></div>
+        <div class="form-group"><label>Quantità</label><input type="text" inputmode="decimal" id="inv-qty" value="${p ? esc(String(p.qty).replace('.', ',')) : ''}" required></div>
+        <div class="form-group"><label>Prezzo medio di carico (€)</label><input type="text" inputmode="decimal" id="inv-avg" value="${p ? esc(String(p.avg).replace('.', ',')) : ''}" required></div>
+        <div class="form-group"><label>Prezzo attuale (€)</label><input type="text" inputmode="decimal" id="inv-price" value="${p ? esc(String(p.price).replace('.', ',')) : ''}" placeholder="Se vuoto, uguale al carico"></div>
+        ${p || !accs ? '' : `<label class="check-row"><input type="checkbox" id="inv-buy"> Registra anche l’acquisto come uscita dal conto</label>
+        <div class="form-group" id="inv-acc-box" style="display:none"><label>Conto da cui è uscito</label><select id="inv-acc">${accs}</select></div>`}
+        <button type="submit">Salva posizione</button></form>`);
+    $('inv-buy')?.addEventListener('change', e => { $('inv-acc-box').style.display = e.target.checked ? 'block' : 'none'; });
+    $('inv-form').onsubmit = e => {
+        e.preventDefault();
+        const name = $('inv-name').value.trim(), qty = parseDec($('inv-qty').value, 8), avg = parseDec($('inv-avg').value, 6);
+        const priceRaw = $('inv-price').value.trim(), price = priceRaw ? parseDec(priceRaw, 6) : avg;
+        if (!name || !(qty > 0) || isNaN(avg) || isNaN(price)) return showToast('Dati non validi!');
+        const kind = $('inv-kind').value, buy = $('inv-buy')?.checked, accName = $('inv-acc')?.value;
+        removeWithUndo('Posizione salvata.', () => {
+            if (p) Object.assign(p, { kind, name, qty, avg, price, updated: localDate() });
+            else {
+                data.investments.push({ id: newId(), kind, name, qty, avg, price, updated: localDate() });
+                const acc = buy && findAccount(accName), cost = round2(qty * avg);
+                if (acc && cost > 0) {
+                    const t = { id: newId(), type: 'Uscita', accountName: acc.name, category: '', amount: cost, desc: `Acquisto ${name}`, date: new Date().toISOString(), adjust: true };
+                    data.transactions.unshift(t); applyEffect(t);
+                }
+            }
+        });
+        closeQuickModal();
+    };
+}
+function openPriceForm(id) {
+    const p = data.investments.find(x => x.id === id); if (!p) return;
+    openCustomPrompt(`Prezzo di ${p.name}`, 'Prezzo attuale per unità (€)', v => {
+        const n = parseDec(v, 6);
+        if (isNaN(n)) return showToast('Prezzo non valido!');
+        removeWithUndo('Prezzo aggiornato.', () => { p.price = n; p.updated = localDate(); });
+    }, false, String(p.price).replace('.', ','));
+}
+function openPricesForm() {
+    const list = [...data.investments].sort((a, b) => invValue(b) - invValue(a));
+    if (!list.length) return;
+    openModal('🔄 Aggiorna i prezzi', `<form id="prices-form">${list.map(p => `<div class="form-group"><label>${esc(p.name)} (€)</label><input type="text" inputmode="decimal" data-pid="${p.id}" value="${esc(String(p.price).replace('.', ','))}" required></div>`).join('')}<button type="submit">Salva prezzi</button></form>`);
+    $('prices-form').onsubmit = e => {
+        e.preventDefault();
+        const vals = [...document.querySelectorAll('#prices-form input[data-pid]')].map(i => [Number(i.dataset.pid), parseDec(i.value, 6)]);
+        if (vals.some(([, n]) => isNaN(n))) return showToast('Prezzo non valido!');
+        removeWithUndo('Prezzi aggiornati.', () => vals.forEach(([pid, n]) => { const p = data.investments.find(x => x.id === pid); if (p) { if (p.price !== n) p.updated = localDate(); p.price = n; } }));
+        closeQuickModal();
+    };
+}
+function deleteInvestment(id) {
+    const p = data.investments.find(x => x.id === id); if (!p) return;
+    if (!confirm(`Eliminare la posizione "${p.name}"? Il saldo dei conti non cambia.`)) return;
+    removeWithUndo('Posizione eliminata.', () => { data.investments = data.investments.filter(x => x.id !== id); });
+}
 /* ---------- Avvio ---------- */
 const params = new URLSearchParams(location.search);
 const openId = params.get('open_recurring');
@@ -3385,7 +3724,7 @@ fillPlanForm();
 $('account-form').addEventListener('submit', submitAccount);
 if (userSecurityPin) showLock();
 if (locked) showVaultLock(true);
-wireVault(); initA11y(); initSwipe();
+wireVault(); initA11y(); initSwipe(); initIcons();
 persist(); renderApp();
 setTimeout(integrityToast, 2500);
 migratePin().then(openPending);
