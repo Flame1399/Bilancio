@@ -585,7 +585,7 @@
 
         /* campi e pulsanti */
         input, select { height: 44px; background: var(--input-bg); backdrop-filter: none; border-radius: var(--radius-md); }
-        input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring, rgba(99, 102, 241, 0.2)); }
         button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item) {
             padding: 12px; border-radius: var(--radius-md); box-shadow: none; letter-spacing: 0.01em;
         }
@@ -675,7 +675,7 @@
         .transaction-card:active, .nav-item:active, .chip:active, .menu-btn:active, .theme-btn:active { transform: scale(0.975); }
         .transaction-card:active { background: var(--primary-soft); }
         button:not(.fab-main):not(.nav-item) { -webkit-user-select: none; user-select: none; }
-        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item):not(.btn-secondary):not(.btn-edit):not(.btn-danger):not(.btn-move):not(.chip) { background-image: var(--primary-grad); background-color: transparent; box-shadow: 0 8px 18px -8px rgba(99, 102, 241, 0.7); }
+        button:not(.eye-toggle-btn):not(.menu-btn):not(.sidebar-close):not(.theme-btn):not(.fab-main):not(.fab-item):not(.update-banner-btn):not(.nav-item):not(.btn-secondary):not(.btn-edit):not(.btn-danger):not(.btn-move):not(.chip) { background-image: var(--primary-grad); background-color: transparent; box-shadow: 0 8px 18px -8px var(--glow, rgba(99, 102, 241, 0.7)); }
 
         /* barre dei budget con riempimento animato */
         .progress-bar { transition: width 0.8s var(--ease); }
@@ -813,6 +813,14 @@
 .inv-acts, .inv-head-acts { display: inline-flex; gap: 6px; align-items: center; }
 .inv-total { border-top: 1px solid var(--card-border); padding-top: 8px; }
 .inv-disc { font-size: .68rem; color: var(--text-light); line-height: 1.4; padding: 4px 6px; }
+
+/* ---------- v4.4 Preferenze ---------- */
+.pref-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pref-chip { width: auto !important; }
+.pref-chip.on { background: var(--primary) !important; background-image: none !important; color: #fff !important; border-color: transparent !important; }
+.pref-dot { width: 34px !important; height: 34px; min-width: 34px; padding: 0 !important; border-radius: 50% !important; border: 3px solid transparent !important; background-image: none !important; box-shadow: none !important; }
+.pref-dot.on { border-color: var(--text) !important; transform: scale(1.1); }
+.jar-due { font-size: .72rem; margin-top: 4px; color: var(--text-light); }
 </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -857,7 +865,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v4.2</span>
+            <span class="app-version-tag">Versione v4.4</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
@@ -868,7 +876,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.2</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.4</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-section-title" style="margin-top:0">Altre sezioni</div>
@@ -877,6 +885,11 @@
             <button class="nav-item" data-tab="investments" onclick="switchTab('investments', this, true)">📈 Investimenti</button>
             <button class="nav-item" data-tab="savings" onclick="switchTab('savings', this, true)">🎯 Obiettivi & Risparmio</button>
             <button class="nav-item" data-tab="recurring" onclick="switchTab('recurring', this, true)">🔄 Ricorrenti <span id="recurring-badge" style="display:none; background:var(--warning); color:#000; font-size:0.55rem; padding:1px 4px; border-radius:6px; font-weight:800; margin-left:auto;">PROMEMORIA</span></button>
+        </div>
+
+        <div class="sidebar-section-title">Preferenze</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 4px;">
+            <button class="btn-secondary" onclick="openPrefs()" style="font-size: 0.78rem; padding: 9px;">🎨 Aspetto, lingua e valuta</button>
         </div>
 
         <div class="sidebar-section-title">Sicurezza & Notifiche</div>
@@ -1343,7 +1356,7 @@
     </div>
 
     <script>
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.4';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1357,11 +1370,36 @@ const UNSORTED = 'Da classificare';
 const $ = id => document.getElementById(id);
 
 const INV_KINDS = ['ETF', 'Azione', 'Obbligazione', 'Crypto', 'Altro'];
+/* ---------- Preferenze del dispositivo: lingua, valuta, colore ---------- */
+const KEY_PREFS = 'smart_budget_prefs';
+const CURRENCIES = { '€': 'Euro (€)', '$': 'Dollaro ($)', '£': 'Sterlina (£)', 'CHF': 'Franco svizzero (CHF)' };
+const LOCALES = { it: 'it-IT', en: 'en-GB' };
+const ACCENTS = {
+    blu:     { name: 'Blu',     p: '#4f7df3', h: '#3f68d8', g: ['#5b8cff', '#4f6cf0', '#6a5cf0'], dark: '#9db8ff', light: '#3f68d8', rgb: '79, 125, 243' },
+    viola:   { name: 'Viola',   p: '#8b5cf6', h: '#7544e0', g: ['#a07bff', '#8b5cf6', '#b26af0'], dark: '#c4b0ff', light: '#6d3fd6', rgb: '139, 92, 246' },
+    verde:   { name: 'Verde',   p: '#10b981', h: '#0a9a6b', g: ['#2fd6a0', '#10b981', '#0ea5a0'], dark: '#6ee7b7', light: '#067a55', rgb: '16, 185, 129' },
+    arancio: { name: 'Arancio', p: '#f97316', h: '#dd5f08', g: ['#ff9340', '#f97316', '#ef5a2a'], dark: '#fdba74', light: '#b84a05', rgb: '249, 115, 22' },
+    rosa:    { name: 'Rosa',    p: '#ec4899', h: '#d12f84', g: ['#f472b6', '#ec4899', '#d946c0'], dark: '#f9a8d4', light: '#be2a77', rgb: '236, 72, 153' }
+};
+function loadPrefs() {
+    let p = {}; try { p = JSON.parse(localStorage.getItem(KEY_PREFS)) || {}; } catch {}
+    return { lang: p.lang === 'en' ? 'en' : 'it', cur: CURRENCIES[p.cur] ? p.cur : '€', accent: ACCENTS[p.accent] ? p.accent : 'blu' };
+}
+let prefs = loadPrefs();
+let LOCALE = LOCALES[prefs.lang], CUR = prefs.cur;
+const DEC_COMMA = () => prefs.lang === 'it';
 /* ---------- Utilità ---------- */
 const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+// Normalizza un numero scritto a mano (1.500,50 / 1,500.50 / 1500,5) in una stringa per Number()
+function normNum(v) {
+    let s = String(v ?? '').replace(/[\s€$£]|chf/gi, '');
+    const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+    if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (lc >= 0) s = (s.match(/,/g).length > 1 || (!DEC_COMMA() && /^-?\d{1,3}(,\d{3})+$/.test(s))) ? s.replace(/,/g, '') : s.replace(',', '.');
+    return s;
+}
 function parseAmount(v) {
-    let s = String(v ?? '').replace(/[\s€]/g, '');
-    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const s = normNum(v);
     return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? round2(s) : NaN;
 }
 const pad = n => String(n).padStart(2, '0');
@@ -1369,14 +1407,14 @@ const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1
 const localMonth = () => localDate().slice(0, 7);
 function fromYMD(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d, 12); }
 const isYMD = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && localDate(fromYMD(s)) === s;
-const fmtDate = d => d.toLocaleDateString('it-IT');
+const fmtDate = d => d.toLocaleDateString(LOCALE);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim();
 // money: importo sempre visibile. secret: importo sensibile (patrimonio, saldi, entrate, debiti), nascosto con l'occhietto.
-const NUM_IT = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+let NUM_IT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
 const fmtNum = n => NUM_IT.format(round2(n) || 0);
-const money = n => `€ ${fmtNum(n)}`;
-const secret = n => hideAccounts ? '€ ••••••' : money(n);
+const money = n => `${CUR} ${fmtNum(n)}`;
+const secret = n => hideAccounts ? `${CUR} ••••••` : money(n);
 const TAG_RE = /(#[\p{L}\p{N}_]+)/gu;
 const tagsOf = s => (String(s).match(TAG_RE) || []).map(t => t.toLowerCase());
 let lastId = 0;
@@ -1431,7 +1469,8 @@ function normalize(raw) {
         investments: list(raw.investments).filter(p => str(p.name).trim()).map(p => {
             const rn = (v, d) => Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v) * 10 ** d) / 10 ** d : 0;
             const avg = rn(p.avg, 6);
-            return { id: id(p.id), kind: INV_KINDS.includes(p.kind) ? p.kind : 'Altro', name: str(p.name).trim().slice(0, 40), qty: rn(p.qty, 8), avg, price: p.price === undefined ? avg : rn(p.price, 6), updated: isYMD(p.updated) ? p.updated : '' };
+            return { id: id(p.id), kind: INV_KINDS.includes(p.kind) ? p.kind : 'Altro', name: str(p.name).trim().slice(0, 40), qty: rn(p.qty, 8), avg, price: p.price === undefined ? avg : rn(p.price, 6), updated: isYMD(p.updated) ? p.updated : '',
+                     hist: list(p.hist).filter(h => /^\d{4}-\d{2}$/.test(h.date)).map(h => ({ date: h.date, price: rn(h.price, 6) })).sort((a, b) => a.date.localeCompare(b.date)).filter((h, i, a) => !i || a[i - 1].date !== h.date).slice(-120) };
         }),
         pending: list(raw.pending).map(p => ({ id: id(p.id), type: p.type === 'Entrata' ? 'Entrata' : 'Uscita', amount: num(p.amount), desc: str(p.desc),
             date: isYMD(p.date) ? p.date : localDate(), card: str(p.card), accountName: str(p.accountName), category: str(p.category), hash: str(p.hash), dup: !!p.dup })),
@@ -1440,7 +1479,7 @@ function normalize(raw) {
         templates: list(raw.templates).map(t => ({ id: id(t.id), name: str(t.name), ...movement(t), amount: num(t.amount), desc: str(t.desc) })),
         rules: list(raw.rules).filter(r => norm(r.match)).map(r => ({ id: id(r.id), match: norm(r.match), type: r.type === 'Entrata' ? 'Entrata' : 'Uscita', category: str(r.category) })),
         jars: list(raw.jars).map(j => ({
-            id: id(j.id), name: str(j.name), target: num(j.target), current: num(j.current), accountName: str(j.accountName),
+            id: id(j.id), name: str(j.name), target: num(j.target), current: num(j.current), accountName: str(j.accountName), deadline: isYMD(j.deadline) ? j.deadline : '',
             history: list(j.history).filter(h => /^\d{4}-\d{2}$/.test(h.date)).map(h => ({ date: h.date, amount: num(h.amount) }))
         }))
     };
@@ -2231,22 +2270,41 @@ function recordJar(j) {
     const h = j.history.find(x => x.date === localMonth());
     if (h) h.amount = j.current; else j.history.push({ date: localMonth(), amount: j.current });
 }
+// Quanto serve mettere da parte ogni mese per arrivare al target entro la scadenza
+function jarDeadline(j, today = localDate()) {
+    if (!j.deadline) return null;
+    const left = round2(j.target - j.current);
+    if (left <= 0) return { state: 'done' };
+    const days = Math.round((fromYMD(j.deadline) - fromYMD(today)) / 86400000);
+    if (days < 0) return { state: 'late', left, days: -days };
+    const months = Math.max(1, Math.ceil(days / 30.44));
+    return { state: 'ok', left, days, months, perMonth: round2(left / months) };
+}
+function jarDeadlineText(j) {
+    const d = jarDeadline(j); if (!d) return '';
+    if (d.state === 'done') return `<div class="jar-due" style="color:var(--success)">Obiettivo centrato!</div>`;
+    const when = fmtDate(fromYMD(j.deadline));
+    if (d.state === 'late') return `<div class="jar-due" style="color:var(--danger)">Scaduto il ${when}: mancano ${secret(d.left)}</div>`;
+    return `<div class="jar-due">Entro il ${when} (${d.days} giorni): servono circa <strong>${secret(d.perMonth)}</strong> al mese</div>`;
+}
 function openJarForm(id) {
     const old = data.jars.find(j => j.id === id);
     openModal(old ? '✏️ Modifica Barattolo' : '🏺 Nuovo Barattolo', `<form id="j-form">
         <div class="form-group"><label>Nome Obiettivo</label><input type="text" id="f-name" value="${esc(old?.name)}" required></div>
         <div class="form-group"><label>Target Finale (€)</label><input type="text" inputmode="decimal" id="f-target" value="${old ? old.target.toFixed(2) : ''}" required></div>
         <div class="form-group"><label>Accantonato (€)</label><input type="text" inputmode="decimal" id="f-current" value="${(old ? old.current : 0).toFixed(2)}"></div>
+        <div class="form-group"><label>Scadenza (facoltativa)</label><input type="date" id="f-deadline" value="${esc(old?.deadline || '')}"></div>
         <div class="form-group"><label>Conto collegato</label><select id="f-jaccount"><option value="">Nessuno</option>${options(data.accounts.map(a => a.name), old?.accountName)}</select></div>
         <button type="submit">Salva Barattolo</button></form>`);
     $('j-form').onsubmit = e => {
         e.preventDefault();
         const name = $('f-name').value.trim(), target = parseAmount($('f-target').value), current = parseAmount($('f-current').value || '0');
-        const accountName = $('f-jaccount').value;
+        const accountName = $('f-jaccount').value, deadline = $('f-deadline').value;
+        if (deadline && !isYMD(deadline)) return showToast('Dati non validi!');
         if (!name || !(target > 0) || !(current >= 0)) return showToast('Dati non validi!');
         if (accountName && current > available(accountName, old)) return showToast('Saldo libero del conto insufficiente!');
         const j = old || { id: newId(), history: [] };
-        Object.assign(j, { name, target, current, accountName });
+        Object.assign(j, { name, target, current, accountName, deadline });
         recordJar(j);
         if (!old) data.jars.push(j);
         closeQuickModal(); saveData(); showToast('Barattolo salvato!');
@@ -2291,6 +2349,7 @@ function renderJars() {
             <button class="btn-edit" onclick="openJarForm(${j.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteJar(${j.id})" aria-label="Elimina" title="Elimina">✕</button></div></div>
             <div class="savings-progress-track"><div class="savings-progress-fill" style="width:${Math.min(pct, 100)}%"></div></div>
             <div class="jar-meta"><span>Accantonato: <strong>${secret(j.current)}</strong></span><span>Target: <strong>${secret(j.target)}</strong> (${pct.toFixed(0)}%)</span></div>
+            ${jarDeadlineText(j)}
             ${j.accountName ? `<div class="jar-meta"><span>🔗 ${esc(j.accountName)}</span><span style="color:${free < 0 ? 'var(--danger)' : 'inherit'}">${free < 0 ? '⚠️ Saldo non copre i barattoli' : `Libero: ${secret(free)}`}</span></div>` : ''}</div>`;
     }).join('') : '<p class="empty">Nessun barattolo attivo.</p>';
     const labels = [...new Set(data.jars.flatMap(j => j.history.map(h => h.date)))].sort();
@@ -2511,7 +2570,7 @@ function renderAnalytics() {
     const trend = Array.from({ length: count }, (_, i) => new Date(year, month - (count - 1 - i), 1));
     const sums = trend.map(d => monthTotals(d.getFullYear(), d.getMonth()));
     barChart = drawChart(barChart, 'trendBarChart', { type: 'bar', options: chartOptions('top'), data: {
-        labels: trend.map(d => d.toLocaleString('it-IT', { month: 'short', year: '2-digit' })),
+        labels: trend.map(d => d.toLocaleString(LOCALE, { month: 'short', year: '2-digit' })),
         datasets: [{ label: 'Entrate', data: sums.map(x => x.income), backgroundColor: '#10b981', borderRadius: 4 },
                    { label: 'Uscite', data: sums.map(x => x.expense), backgroundColor: '#ef4444', borderRadius: 4 }] } });
     const tags = [...new Set(data.transactions.flatMap(t => tagsOf(t.desc)))].sort();
@@ -2583,7 +2642,7 @@ function renderTransactions() {
     const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
     const grouped = ['new', 'old'].includes($('filter-sort').value);
     const dayLabel = key => { const today = localDate(), yest = localDate(new Date(Date.now() - 86400000)); if (key === today) return 'Oggi'; if (key === yest) return 'Ieri';
-        const l = fromYMD(key).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) }); return l.charAt(0).toUpperCase() + l.slice(1); };
+        const l = fromYMD(key).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', ...(key.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) }); return l.charAt(0).toUpperCase() + l.slice(1); };
     let lastDay = '';
     const dayTotal = key => round2(all.filter(x => x.type === 'Uscita' && !x.adjust && localDate(new Date(x.date)) === key).reduce((a, x) => a + x.amount, 0));
     $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
@@ -2815,10 +2874,10 @@ function netWorthSeries(count) {
         const k = localDate(new Date(t.date)).slice(0, 7);
         delta[k] = (delta[k] || 0) + (t.type === 'Entrata' ? t.amount : -t.amount);
     });
-    const now = new Date(), out = []; let cur = netWorth();
+    const now = new Date(), out = []; let cur = total();
     for (let i = 0; i < count; i++) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1), key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-        out.unshift({ label: d.toLocaleString('it-IT', { month: 'short', year: '2-digit' }), value: round2(cur) });
+        out.unshift({ label: d.toLocaleString(LOCALE, { month: 'short', year: '2-digit' }), value: round2(cur + (i === 0 ? portfolioValue() : portfolioAt(key))) });
         cur = round2(cur - (delta[key] || 0));
     }
     return out;
@@ -2862,6 +2921,12 @@ function parseMail(raw) {
     }
     const dm = text.match(/(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/);
     const cm = text.match(/(?:carta|card).{0,40}?[*xX•]{2,}\s*(\d{2,4})(?!\d)/i) || text.match(/(?:carta|card)[^\d]{0,30}(\d{4})(?!\d)/i);
+    if (!desc) {
+        if (/prelievo|prelevat|bancomat|\batm\b/i.test(text)) desc = 'Prelievo contanti';
+        else if (/\b(?:sdd|rid)\b|addebito (?:diretto|automatico|su conto)|domiciliazione/i.test(text)) desc = 'Addebito diretto';
+        else if (/commission|canone|imposta di bollo|spese (?:di )?(?:tenuta|gestione)/i.test(text)) desc = 'Commissioni bancarie';
+        else if (/bonifico/i.test(text) && type === 'Uscita') desc = 'Bonifico in uscita';
+    }
     return { type, amount, desc: desc || (type === 'Entrata' ? 'Accredito' : 'Pagamento carta'), date: dm ? parseBankDate(dm[1]) : null, card: cm ? cm[1] : '', confident: !!desc };
 }
 function importMails(text, auto) {
@@ -2894,6 +2959,7 @@ function openMailImport() {
     openModal('📧 Importa da email/SMS', `<form id="mail-form">
         <p class="empty" style="text-align:left">Incolla il testo di una o più email o SMS della banca (separate da una riga con <strong>===</strong>), oppure scegli un file di testo.</p>
         <textarea id="mail-text" aria-label="Testo delle email" placeholder="Es. Pagamento di € 12,50 presso ESSELUNGA con carta ****1234 il 09/12/2026"></textarea>
+        <button type="button" class="btn-secondary" id="mail-paste" style="margin-bottom:8px">Incolla dagli appunti</button>
         <div class="form-group"><label>Oppure scegli un file .txt</label><input type="file" id="mail-file" accept=".txt,text/plain"></div>
         <label class="check-row"><input type="checkbox" id="mail-auto" checked> Registra subito quelle con categoria riconosciuta dalle regole</label>
         <button type="submit">Leggi</button>
@@ -2905,6 +2971,13 @@ function openMailImport() {
         </ol><p class="empty" style="text-align:left">I nomi delle azioni possono variare con la versione di iOS.</p></details></form>`);
     $('fab-modal').classList.add('wide');
     $('mail-file').onchange = async e => { const f = e.target.files[0]; if (f) $('mail-text').value += (($('mail-text').value ? '\n===\n' : '') + await readTextFile(f)); };
+    $('mail-paste').onclick = async () => {
+        try {
+            const t = await navigator.clipboard.readText();
+            if (!t.trim()) return showToast('Gli appunti sono vuoti.');
+            $('mail-text').value = ($('mail-text').value.trim() ? $('mail-text').value.trim() + '\n===\n' : '') + t.trim();
+        } catch { showToast('Non riesco a leggere gli appunti: incolla il testo a mano.'); }
+    };
     $('mail-form').onsubmit = e => {
         e.preventDefault();
         const text = $('mail-text').value, auto = $('mail-auto').checked;
@@ -3611,14 +3684,29 @@ const INV_KIND_LABEL = { ETF: 'ETF', Azione: 'Azioni', Obbligazione: 'Obbligazio
 const roundN = (n, d) => Math.round((Number(n) + Number.EPSILON) * 10 ** d) / 10 ** d;
 // Quantità e prezzi accettano più decimali dei normali importi (es. 0,045 BTC)
 function parseDec(v, dec = 8) {
-    let s = String(v ?? '').replace(/[\s€]/g, '');
-    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const s = normNum(v);
     return /^(\d+(\.\d*)?|\.\d+)$/.test(s) ? roundN(s, dec) : NaN;
 }
-const NUM_QTY = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 8, useGrouping: 'always' });
-const NUM_PRICE = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: 'always' });
+let NUM_QTY = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: 8, useGrouping: 'always' });
+let NUM_PRICE = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: 'always' });
 const invValue = p => round2(p.qty * p.price);
 const invCost = p => round2(p.qty * p.avg);
+// Storico: l'ultimo prezzo inserito in ogni mese (serve al grafico del patrimonio)
+function recordPrice(p) {
+    const m = localMonth(); p.hist = p.hist || [];
+    const h = p.hist.find(x => x.date === m);
+    if (h) h.price = p.price; else p.hist.push({ date: m, price: p.price });
+    p.hist.sort((a, b) => a.date.localeCompare(b.date)); p.hist = p.hist.slice(-120);
+}
+// Valore del portafoglio a fine mese `key` (YYYY-MM), con le quantità attuali e l'ultimo prezzo noto fino a quel mese.
+// Prima del primo prezzo registrato la posizione non conta; senza storico (dati v4.2) vale il prezzo attuale.
+function portfolioAt(key) {
+    return round2(data.investments.reduce((s, p) => {
+        if (!p.hist?.length) return s + invValue(p);
+        const past = p.hist.filter(h => h.date <= key).pop();
+        return s + (past ? round2(p.qty * past.price) : 0);
+    }, 0));
+}
 const portfolioValue = () => round2((data.investments || []).reduce((s, p) => s + invValue(p), 0));
 const netWorth = () => round2(total() + portfolioValue());
 const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '');
@@ -3642,13 +3730,13 @@ function renderInvestments() {
     const rows = list.map(p => {
         const v = invValue(p), c = invCost(p), d = round2(v - c), col = d >= 0 ? 'var(--success)' : 'var(--danger)';
         return `<div class="inv-pos" data-iid="${p.id}"><div class="inv-top"><div class="inv-tick">${esc(p.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4).toUpperCase() || '•')}</div>
-            <div class="inv-name"><strong>${esc(p.name)}</strong><small>${INV_KIND_LABEL[p.kind] === 'Azioni' ? 'Azione' : p.kind} • ${hideAccounts ? '••' : NUM_QTY.format(p.qty)} × ${hideAccounts ? '€ ••••' : '€ ' + NUM_PRICE.format(p.price)}</small></div>
+            <div class="inv-name"><strong>${esc(p.name)}</strong><small>${INV_KIND_LABEL[p.kind] === 'Azioni' ? 'Azione' : p.kind} • ${hideAccounts ? '••' : NUM_QTY.format(p.qty)} × ${hideAccounts ? (CUR + ' ••••') : CUR + ' ' + NUM_PRICE.format(p.price)}</small></div>
             <div class="inv-val"><strong>${secret(v)}</strong><small style="color:${col}">${hideAccounts ? '••••' : sgn(d) + NUM_IT.format(Math.abs(d)) + ' (' + pctText(v, c) + ')'}</small></div></div>
-            <div class="inv-bot"><span>Carico medio ${hideAccounts ? '€ ••••' : '€ ' + NUM_PRICE.format(p.avg)}${p.updated ? ' • agg. ' + fmtDate(fromYMD(p.updated)) : ''}</span>
+            <div class="inv-bot"><span>Carico medio ${hideAccounts ? (CUR + ' ••••') : CUR + ' ' + NUM_PRICE.format(p.avg)}${p.updated ? ' • agg. ' + fmtDate(fromYMD(p.updated)) : ''}</span>
             <span class="inv-acts"><button class="btn-edit" onclick="openPriceForm(${p.id})">🔄 Prezzo</button><button class="btn-edit" onclick="openInvestmentForm(${p.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteInvestment(${p.id})" aria-label="Elimina posizione">Elimina</button></span></div></div>`;
     }).join('');
     box.innerHTML = `<div class="card inv-hero"><small>Valore del portafoglio</small><div class="inv-big">${secret(value)}</div>
-        <div class="inv-pl"><span style="color:${plColor}">${hideAccounts ? '€ ••••••' : (pl >= 0 ? '▲ ' : '▼ ') + sgn(pl) + money(Math.abs(pl)) + ' (' + pctText(value, cost) + ')'}</span><span class="muted">su ${secret(cost)} investiti</span></div></div>
+        <div class="inv-pl"><span style="color:${plColor}">${hideAccounts ? (CUR + ' ••••••') : (pl >= 0 ? '▲ ' : '▼ ') + sgn(pl) + money(Math.abs(pl)) + ' (' + pctText(value, cost) + ')'}</span><span class="muted">su ${secret(cost)} investiti</span></div></div>
         <div class="card"><h2>Ripartizione</h2><div class="inv-donut"><svg viewBox="0 0 42 42" role="img" aria-label="Ripartizione del portafoglio">${segs}<text x="21" y="21" text-anchor="middle" fill="currentColor" font-size="7" font-weight="800">${list.length}</text><text x="21" y="26" text-anchor="middle" fill="currentColor" font-size="3" opacity=".6">${list.length === 1 ? 'posizione' : 'posizioni'}</text></svg><div class="inv-legend">${legend}</div></div></div>
         <div class="card"><h2><span>Le tue posizioni</span><span class="inv-head-acts"><button class="btn-edit" onclick="openPricesForm()">🔄 Prezzi</button><button class="btn-edit" onclick="openInvestmentForm()">+ Nuova</button></span></h2>${rows}</div>
         <div class="card"><h2>Nel patrimonio</h2><div class="budget-info"><span>Conti</span><strong>${secret(total())}</strong></div><div class="budget-info"><span>Investimenti</span><strong>${secret(value)}</strong></div>
@@ -3675,9 +3763,9 @@ function openInvestmentForm(id) {
         if (!name || !(qty > 0) || isNaN(avg) || isNaN(price)) return showToast('Dati non validi!');
         const kind = $('inv-kind').value, buy = $('inv-buy')?.checked, accName = $('inv-acc')?.value;
         removeWithUndo('Posizione salvata.', () => {
-            if (p) Object.assign(p, { kind, name, qty, avg, price, updated: localDate() });
+            if (p) { Object.assign(p, { kind, name, qty, avg, price, updated: localDate() }); recordPrice(p); }
             else {
-                data.investments.push({ id: newId(), kind, name, qty, avg, price, updated: localDate() });
+                { const np = { id: newId(), kind, name, qty, avg, price, updated: localDate(), hist: [] }; recordPrice(np); data.investments.push(np); }
                 const acc = buy && findAccount(accName), cost = round2(qty * avg);
                 if (acc && cost > 0) {
                     const t = { id: newId(), type: 'Uscita', accountName: acc.name, category: '', amount: cost, desc: `Acquisto ${name}`, date: new Date().toISOString(), adjust: true };
@@ -3693,7 +3781,7 @@ function openPriceForm(id) {
     openCustomPrompt(`Prezzo di ${p.name}`, 'Prezzo attuale per unità (€)', v => {
         const n = parseDec(v, 6);
         if (isNaN(n)) return showToast('Prezzo non valido!');
-        removeWithUndo('Prezzo aggiornato.', () => { p.price = n; p.updated = localDate(); });
+        removeWithUndo('Prezzo aggiornato.', () => { p.price = n; p.updated = localDate(); recordPrice(p); });
     }, false, String(p.price).replace('.', ','));
 }
 function openPricesForm() {
@@ -3704,7 +3792,7 @@ function openPricesForm() {
         e.preventDefault();
         const vals = [...document.querySelectorAll('#prices-form input[data-pid]')].map(i => [Number(i.dataset.pid), parseDec(i.value, 6)]);
         if (vals.some(([, n]) => isNaN(n))) return showToast('Prezzo non valido!');
-        removeWithUndo('Prezzi aggiornati.', () => vals.forEach(([pid, n]) => { const p = data.investments.find(x => x.id === pid); if (p) { if (p.price !== n) p.updated = localDate(); p.price = n; } }));
+        removeWithUndo('Prezzi aggiornati.', () => vals.forEach(([pid, n]) => { const p = data.investments.find(x => x.id === pid); if (p) { if (p.price !== n) p.updated = localDate(); p.price = n; recordPrice(p); } }));
         closeQuickModal();
     };
 }
@@ -3712,6 +3800,485 @@ function deleteInvestment(id) {
     const p = data.investments.find(x => x.id === id); if (!p) return;
     if (!confirm(`Eliminare la posizione "${p.name}"? Il saldo dei conti non cambia.`)) return;
     removeWithUndo('Posizione eliminata.', () => { data.investments = data.investments.filter(x => x.id !== id); });
+}
+/* ---------- Lingua, valuta e colore ---------- */
+// Dizionario italiano → inglese per i testi dell'interfaccia (corrispondenza esatta, ignorando icone e punteggiatura iniziale)
+const EN_PAIRS = `Accantonato (€)|Saved (€)
+Accantonato:|Saved:
+Aggiorna i prezzi|Update prices
+Aggiorna ora|Update now
+Aggiungi|Add
+Aggiungi / Crea Conto|Add / Create Account
+Aggiungi scadenze al calendario|Add due dates to calendar
+Agosto|August
+Al giorno|Per day
+Altre sezioni|More sections
+Altro|More
+Analisi|Analysis
+Analisi Spese per Hashtag (#tag)|Spending by Hashtag (#tag)
+Analisi in corso...|Analysing...
+Andamento Storico|History
+Andamento Storico Barattoli|Jar History
+Andamento del patrimonio netto|Net worth trend
+Anno|Year
+Annulla|Cancel
+Applica|Apply
+Applica Promemoria|Apply Reminder
+Apri|Open
+Aprile|April
+Assegnano la categoria dalla descrizione: nell’import dell’estratto conto e quando scrivi una transazione.|They set the category from the description: when importing statements and when you type a transaction.
+Attiva Notifiche|Enable Notifications
+Attiva cifratura|Turn on encryption
+Attiva sblocco con Face ID|Turn on Face ID unlock
+Azione|Stock
+Azzera filtri|Clear filters
+Backup Completo (cifrabile)|Full Backup (encryptable)
+Backup cifrato|Encrypted backup
+Backup completo|Full backup
+Blocca App Ora|Lock App Now
+Blocca ora|Lock now
+Cambia Tema|Change Theme
+Cambia password|Change password
+Categoria|Category
+Categorie|Categories
+Categorie Attive|Active Categories
+Cerca per testo o #tag...|Search by text or #tag...
+Cifratura attiva|Encryption on
+Cifratura dei dati|Data encryption
+Cifratura e Face ID|Encryption & Face ID
+Colonna Data|Date column
+Colonna Descrizione|Description column
+Colonna Entrate (solo se separata)|Income column (only if separate)
+Colonna Importo (o Uscite)|Amount column (or Expenses)
+Come automatizzarlo su iPhone|How to automate it on iPhone
+Condividi|Share
+Conferma|Confirm
+Configura|Set up
+Confronto con il mese precedente|Comparison with previous month
+Consiglio Strategico Personalizzato|Personalised Strategy Tip
+Conti|Accounts
+Continua|Continue
+Conto|Account
+Conto Destinazione|Destination Account
+Conto Origine|Source Account
+Conto collegato|Linked account
+Conto da cui è uscito|Account it was paid from
+Controllo Budget & Alert Spese|Budget Control & Spending Alerts
+Controllo dati|Data check
+Cosa è successo|What happened
+Crea Nuovo|Create New
+Da confermare (|To confirm (
+Dal giorno|From day
+Data|Date
+Descrizione|Description
+Descrizione & Tag (es. Cena #vacanza)|Description & Tags (e.g. Dinner #holiday)
+Devi|You owe
+Dicembre|December
+Digita il PIN di 4 cifre per accedere|Enter your 4-digit PIN to continue
+Disattiva Face ID|Turn off Face ID
+Disattiva cifratura|Turn off encryption
+Elimina|Delete
+Elimina posizione|Delete position
+Elimina voce|Delete entry
+Email|Email
+Emoji Icona|Icon Emoji
+Entrata|Income
+Entrate|Income
+Entrate Mese|Income This Month
+Entrate e uscite fisse|Fixed income & expenses
+Entrate fisse al mese|Fixed income per month
+Entrate fisse annue|Fixed income per year
+Es. Affitto...|E.g. Rent...
+Es. Cena di sabato|E.g. Saturday dinner
+Es. Conto Corrente, Deposito|E.g. Checking, Savings
+Es. Palestra|E.g. Gym
+Es. VWCE, Bitcoin|E.g. VWCE, Bitcoin
+Estratto conto in caricamento...|Loading statement...
+Fai un backup|Make a backup
+Febbraio|February
+Filtri avanzati|Advanced filters
+Flusso Mensile|Monthly Flow
+Flusso Netto|Net Flow
+Forza Aggiornamento|Force Update
+Frequenza|Frequency
+Gennaio|January
+Gestione Dati & Backup|Data & Backup
+Gestisci|Manage
+Giugno|June
+Ha anticipato lei/lui (devo io)|They paid (I owe)
+Ho anticipato io (mi deve)|I paid (they owe me)
+Home|Home
+I tuoi Asset|Your Assets
+I tuoi Promemoria Ricorrenti|Your Recurring Reminders
+Il saldo è già allineato.|The balance is already aligned.
+Importa|Import
+Importa Estratto Conto (CSV)|Import Bank Statement (CSV)
+Importa da Email/SMS|Import from Email/SMS
+Importa da email/SMS|Import from email/SMS
+Importa estratto conto|Import statement
+Importo (€)|Amount (€)
+Importo (€) - vuoto = variabile|Amount (€) - empty = variable
+Importo da €|Amount from €
+Importo fino a €|Amount up to €
+Importo massimo|Maximum amount
+Importo minimo|Minimum amount
+Importo più alto|Highest amount
+Importo più basso|Lowest amount
+Importo saldato (€)|Amount settled (€)
+Imposta / Modifica PIN|Set / Change PIN
+Imposta PIN (4 cifre)|Set PIN (4 digits)
+Imposta come principale|Set as main
+In SmartBudget:|In SmartBudget:
+Investimenti|Investments
+Lascialo spento se il saldo del conto include già questi movimenti.|Leave it off if the account balance already includes these transactions.
+Le tue posizioni|Your positions
+Leggi|Read
+Limite Budget Mensile (€)|Monthly Budget Limit (€)
+Luglio|July
+L’importo è il totale: dividi a metà|The amount is the total: split in half
+Maggio|May
+Margine fisso mensile|Fixed monthly margin
+Marzo|March
+Meno recenti|Oldest first
+Mese|Month
+Mese precedente|Previous month
+Mese scorso|Last month
+Mese successivo|Next month
+Modelli rapidi|Quick templates
+Modifica|Edit
+Mostra gli importi|Show amounts
+Movimenti|Transactions
+Nascondi|Hide
+Necessità|Needs
+Nel patrimonio|In your net worth
+Nessun barattolo attivo.|No active jars.
+Nessun conto.|No accounts.
+Nessun movimento in questo mese.|No transactions this month.
+Nessun movimento.|No transactions.
+Nessun promemoria ricorrente.|No recurring reminders.
+Nessuna posizione. Aggiungi ETF, azioni, obbligazioni o crypto e aggiorna i prezzi quando vuoi: il valore entra nel patrimonio.|No positions. Add ETFs, stocks, bonds or crypto and update prices whenever you like: their value counts towards your net worth.
+Nessuna regola. Si creano durante l’import o con «+ Nuova».|No rules. They are created during import or with “+ New”.
+Nessuna spesa condivisa. Tocca «+ Nuovo» quando anticipi qualcosa per qualcuno.|No shared expenses. Tap “+ New” when you pay something for someone.
+Nessuna spesa nei due mesi.|No expenses in the two months.
+Nessuno|None
+Netto|Net
+Nome Categoria|Category Name
+Nome Conto / Investimento|Account / Investment Name
+Nome Obiettivo|Goal Name
+Nome o simbolo|Name or symbol
+Nota o #etichetta...|Note or #label...
+Notifica|Notice
+Novembre|November
+Nuova|New
+Nuova Categoria|New Category
+Nuova Ricorrente|New Recurring
+Nuova Transazione|New Transaction
+Nuova posizione|New position
+Nuova regola|New rule
+Nuova versione disponibile!|New version available!
+Nuova voce condivisa|New shared entry
+Nuovo|New
+Obiettivi & Risparmio|Goals & Savings
+Obiettivi & Salvadanai (Jars)|Goals & Savings Jars
+Obiettivo Finale Target (€)|Final Goal Target (€)
+Oggi puoi spendere|You can spend today
+Oppure scegli un file .txt|Or choose a .txt file
+Ordinamento|Sort by
+Orizzonte Temporale Desiderato (Mesi)|Desired Time Horizon (Months)
+Ottobre|October
+PROMEMORIA|REMINDER
+Password|Password
+Password (almeno 8 caratteri)|Password (at least 8 characters)
+Password del backup|Backup password
+Password del backup (almeno 8 caratteri)|Backup password (at least 8 characters)
+Patrimonio Attuale Accantonato|Current Savings
+Patrimonio Netto|Net Worth
+Patrimonio nel tempo|Net worth over time
+Patrimonio totale|Total net worth
+Performance del Periodo|Period Performance
+Periodo|Period
+Persona|Person
+Piano Capitale & Accumulo|Capital & Savings Plan
+Più recenti|Newest first
+Preleva|Withdraw
+Previsione Chiusura Mese|End-of-Month Forecast
+Prezzi|Prices
+Prezzo|Price
+Prezzo attuale (€)|Current price (€)
+Prezzo medio di carico (€)|Average purchase price (€)
+Proiezione Capitale Futuro|Future Capital Projection
+Prossima Scadenza|Next Due Date
+Prossimi 30 giorni|Next 30 days
+Quantità|Quantity
+Questo mese|This month
+Quest’anno|This year
+Raggiungerai l'obiettivo in circa|You will reach the goal in about
+Registra|Record
+Registra anche l’acquisto come uscita dal conto|Also record the purchase as an expense from the account
+Registra subito quelle con categoria riconosciuta dalle regole|Record right away those with a category recognised by the rules
+Registra tutte|Record all
+Regola 50 / 30 / 20 (Consigliata)|50 / 30 / 20 Rule (Recommended)
+Regola 60 / 20 / 10 / 10|60 / 20 / 10 / 10 Rule
+Regole automatiche|Automatic rules
+Report CSV esportato!|CSV report exported!
+Riconcilia|Reconcile
+Ricorrente|Recurring
+Ricorrenti|Recurring
+Riepilogo del mese|Monthly summary
+Ripartizione|Allocation
+Ripartizione Budget Suggerita|Suggested Budget Split
+Ripartizione Spese per Categoria|Spending by Category
+Ripartizione del portafoglio|Portfolio allocation
+Ripeti la nuova password|Repeat the new password
+Ripeti la password|Repeat the password
+Riporta al mese dopo il budget non speso|Carry unspent budget to next month
+Ripristina|Restore
+Ripristina Backup|Restore Backup
+Risparmio|Savings
+Salda|Settle
+Saldo Iniziale / Attuale (€)|Starting / Current Balance (€)
+Salva|Save
+Salva & Chiudi|Save & Close
+Salva Barattolo|Save Jar
+Salva Conto|Save Account
+Salva Transazione|Save Transaction
+Salva come modello rapido|Save as quick template
+Salva posizione|Save position
+Salva prezzi|Save prices
+Salva regola|Save rule
+Sblocca|Unlock
+Sblocca con Face ID|Unlock with Face ID
+Scarica backup cifrato|Download encrypted backup
+Scarica ora|Download now
+Scarica senza cifratura|Download unencrypted
+Scarta|Discard
+Se la descrizione contiene|If the description contains
+Se vuoto, uguale al carico|If empty, same as purchase price
+Seleziona Periodo di Analisi|Select Analysis Period
+Seleziona un #tag...|Select a #tag...
+Seleziona un hashtag per vedere il totale speso e i dettagli delle transazioni associate.|Select a hashtag to see the total spent and the related transactions.
+Settembre|September
+Sezioni principali|Main sections
+Sicurezza & Notifiche|Security & Notifications
+Simulatore Accantonamento Mensile|Monthly Saving Simulator
+Smart Advisor|Smart Advisor
+Smart Advisor Finanziario|Financial Smart Advisor
+SmartBudget bloccato|SmartBudget locked
+Solo Entrate|Income only
+Solo Giroconti|Transfers only
+Solo Uscite|Expenses only
+Solo nuovi|New only
+Spesa|Expense
+Spesa fissa (esclusa dalla media giornaliera)|Fixed expense (excluded from the daily average)
+Spese condivise e debiti|Shared expenses & debts
+Stipendio / Entrata Mensile (€)|Salary / Monthly Income (€)
+Strategia Ripartizione|Split Strategy
+Strumento informativo: non costituisce consulenza finanziaria né invito a investire. I prezzi sono quelli inseriti da te.|For information only: this is not financial advice or an invitation to invest. Prices are the ones you enter.
+Suggerimenti sui budget|Budget suggestions
+Svago|Leisure
+Target Finale (€)|Final Target (€)
+Target:|Target:
+Tasso di Risparmio|Savings Rate
+Tasso di risparmio dell’anno:|Savings rate for the year:
+Testo delle email|Email text
+Ti devono|Owed to you
+Tipo|Type
+Totale uscite|Total expenses
+Tra 1 Anno|In 1 Year
+Tra 3 Anni|In 3 Years
+Tra 6 Mesi|In 6 Months
+Transazione|Transaction
+Tutte le categorie|All categories
+Tutti|All
+Tutti i Conti|All Accounts
+Tutti i Tipi|All Types
+Ultime Operazioni|Recent Transactions
+Ultimi 12 mesi|Last 12 months
+Ultimi 3 mesi|Last 3 months
+Ultimi 30 giorni|Last 30 days
+Ultimi 6 mesi|Last 6 months
+Uscite|Expenses
+Uscite Mese|Expenses This Month
+Uscite fisse al mese|Fixed expenses per month
+Uscite fisse annue|Fixed expenses per year
+Valore del portafoglio|Portfolio value
+Versa|Deposit
+Vista annuale|Yearly view
+Accantonato|Saved
+Obiettivo centrato!|Goal reached!
+Fisso 20% Risparmio|Fixed 20% Savings
+Aggressivo 30% Risparmio|Aggressive 30% Savings
+12 mesi|12 months
+16 mesi|16 months
+24 mesi|24 months
+36 mesi|36 months
+6 mesi|6 months
+Importo non valido!|Invalid amount!
+Dati non validi!|Invalid data!
+Backup ripristinato!|Backup restored!
+Barattolo aggiornato!|Jar updated!
+Barattolo salvato!|Jar saved!
+Categoria salvata!|Category saved!
+Conto salvato!|Account saved!
+Promemoria salvato!|Reminder saved!
+Regola salvata!|Rule saved!
+Registrata.|Recorded.
+Eliminazione annullata.|Deletion undone.
+Posizione salvata.|Position saved.
+Posizione eliminata.|Position deleted.
+Prezzo aggiornato.|Price updated.
+Prezzi aggiornati.|Prices updated.
+Prezzo non valido!|Invalid price!
+Saldo libero del conto insufficiente!|Not enough free balance in the account!
+Crea prima un conto.|Create an account first.
+Scegli una categoria.|Choose a category.
+Scegli due conti differenti!|Choose two different accounts!
+Servono un conto e una categoria!|An account and a category are required!
+Esiste già un conto con questo nome!|An account with this name already exists!
+Esiste già questa categoria!|This category already exists!
+Nome o saldo non validi!|Invalid name or balance!
+Scrivi un nome!|Write a name!
+Riepilogo copiato.|Summary copied.
+PIN non corretto!|Wrong PIN!
+PIN salvato con successo!|PIN saved!
+Protezione disattivata.|Protection turned off.
+Password cambiata.|Password changed.
+Le due password non coincidono.|The two passwords do not match.
+Almeno 8 caratteri.|At least 8 characters.
+Inserisci esattamente 4 cifre!|Enter exactly 4 digits!
+Inserisci la password per sbloccare i dati|Enter your password to unlock your data
+Incolla del testo o scegli un file.|Paste some text or choose a file.
+Sei offline: riprova con la connessione.|You are offline: try again when connected.
+Nessun movimento selezionato.|No transactions selected.
+Nessun movimento valido: controlla le colonne.|No valid transactions: check the columns.
+Nessun promemoria da esportare.|No reminders to export.
+Nessun problema trovato: conti, categorie e promemoria sono coerenti.|No problems found: accounts, categories and reminders are consistent.
+Nessun modello. Quando registri una transazione, spunta «Salva come modello rapido».|No templates. When you record a transaction, tick “Save as quick template”.
+Memoria piena: dati NON salvati. Fai un backup!|Storage full: data NOT saved. Make a backup!
+Non più annullabile: ci sono modifiche successive.|Can no longer be undone: there are later changes.
+Notifiche attivate! 🔔|Notifications on! 🔔
+Permesso notifiche negato.|Notification permission denied.
+Il tuo browser non supporta le notifiche.|Your browser does not support notifications.
+Imposta prima un PIN dal menu laterale!|Set a PIN from the side menu first!
+Sblocco con Face ID attivo ✅|Face ID unlock on ✅
+Sblocco con Face ID disattivato.|Face ID unlock off.
+Cifratura disattivata.|Encryption turned off.
+Cifratura in corso…|Encrypting…
+Con la cifratura attiva il PIN non serve.|With encryption on, the PIN is not needed.
+Le rettifiche di saldo non si modificano: eliminala e creane un’altra.|Balance adjustments cannot be edited: delete it and create another.
+File di backup non valido!|Invalid backup file!
+File troppo grande (max 5 MB).|File too large (max 5 MB).
+Il file sembra vuoto.|The file looks empty.
+Non riesco a leggere questo file.|I cannot read this file.
+Scegli colonne diverse per data, descrizione e importo.|Choose different columns for date, description and amount.
+Scrivi almeno una parola (solo lettere).|Write at least one word (letters only).
+Conto mancante: modifica il promemoria.|Missing account: edit the reminder.
+Conto o categoria di questo modello non esistono più.|The account or category of this template no longer exists.
+Nel barattolo non c'è abbastanza!|Not enough in the jar!
+Calcolo della proiezione in corso...|Calculating the projection...
+In base agli ultimi 3 mesi completi.|Based on the last 3 full months.
+rispetto al mese scorso|vs last month
+Ripara quello che si può|Fix what can be fixed
+Incolla il testo di una o più email o SMS della banca (separate da una riga con|Paste the text of one or more bank emails or SMS (separated by a line with
+oppure scegli un file di testo.|or choose a text file.
+Incolla dagli appunti|Paste from clipboard
+Scadenza (facoltativa)|Deadline (optional)
+Lingua|Language
+Valuta|Currency
+Colore|Colour
+Aspetto, lingua e valuta|Appearance, language and currency
+Chiudi|Close
+Preferenze|Preferences
+Blu|Blue
+Viola|Purple
+Verde|Green
+Arancio|Orange
+Rosa|Pink
+Dollaro ($)|US Dollar ($)
+Sterlina (£)|Pound sterling (£)
+Franco svizzero (CHF)|Swiss franc (CHF)
+Euro (€)|Euro (€)
+Nel barattolo non c\\'è abbastanza!|Not enough in the jar!`;
+const EN_MAP = {}, IT_MAP = {};
+EN_PAIRS.split('\n').forEach(l => { const i = l.indexOf('|'); if (i > 0) { EN_MAP[l.slice(0, i)] = l.slice(i + 1); IT_MAP[l.slice(i + 1)] = l.slice(0, i); } });
+const CUR_RE = /(\(|\bda |\bfino a )(€|\$|£|CHF)(\)?)/g;
+function trString(s) {
+    const m = s.match(/^([^\p{L}\p{N}]*)([\s\S]*?)(\s*)$/u);
+    if (!m || !m[2]) return s;
+    const canon = m[2].replace(CUR_RE, '$1€$3');
+    const dict = prefs.lang === 'en' ? EN_MAP : IT_MAP;
+    let core = Object.prototype.hasOwnProperty.call(dict, canon) ? dict[canon] : canon;
+    if (CUR !== '€' || canon !== m[2]) core = core.replace(CUR_RE, (_, a, _c, b) => a + CUR + b);
+    return m[1] + core + m[3];
+}
+let trBusy = false, trObserver = null;
+function trAttrs(el) {
+    ['placeholder', 'title', 'aria-label'].forEach(a => {
+        const v = el.getAttribute?.(a); if (!v) return;
+        const t = trString(v); if (t !== v) el.setAttribute(a, t);
+    });
+}
+function trWalk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { if (root.parentNode && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(root.parentNode.nodeName)) { const t = trString(root.data); if (t !== root.data) root.data = t; } return; }
+    if (root.nodeType !== 1) return;
+    trAttrs(root); root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(trAttrs);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) || !n.data.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => { const t = trString(n.data); if (t !== n.data) n.data = t; });
+}
+function applyLangAll() {
+    document.documentElement.lang = prefs.lang;
+    trBusy = true; trWalk(document.body); document.title = document.title; trObserver?.takeRecords(); trBusy = false;
+}
+function initLang() {
+    applyAccent();
+    if (prefs.lang === 'it' && CUR === '€') { watchLang(); return; }
+    applyLangAll(); watchLang();
+}
+function watchLang() {
+    if (trObserver) return;
+    trObserver = new MutationObserver(recs => {
+        if (trBusy || (prefs.lang === 'it' && CUR === '€')) return;
+        trBusy = true;
+        recs.forEach(r => {
+            if (r.type === 'characterData') trWalk(r.target);
+            else if (r.type === 'attributes') trAttrs(r.target);
+            else r.addedNodes.forEach(trWalk);
+        });
+        trObserver.takeRecords(); trBusy = false;
+    });
+    trObserver.observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+}
+function applyAccent() {
+    const a = ACCENTS[prefs.accent];
+    let st = document.getElementById('accent-style');
+    if (!st) { st = document.createElement('style'); st.id = 'accent-style'; document.head.appendChild(st); }
+    st.textContent = `:root { --primary: ${a.p}; --primary-hover: ${a.h}; --primary-soft: rgba(${a.rgb}, 0.15); --primary-grad: linear-gradient(135deg, ${a.g[0]} 0%, ${a.g[1]} 55%, ${a.g[2]} 100%); --accent-text: ${a.dark}; --glow: rgba(${a.rgb}, 0.7); --ring: rgba(${a.rgb}, 0.2); }
+[data-theme="light"] { --primary-soft: rgba(${a.rgb}, 0.11); --accent-text: ${a.light}; }`;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', currentTheme === 'light' ? '#f5f7fb' : '#070a14');
+}
+function savePrefs() { try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); } catch {} }
+function setPrefs(next) {
+    const langChanged = next.lang !== undefined && next.lang !== prefs.lang;
+    Object.assign(prefs, next);
+    LOCALE = LOCALES[prefs.lang]; CUR = prefs.cur;
+    NUM_IT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+    NUM_QTY = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 0, maximumFractionDigits: 8, useGrouping: 'always' });
+    NUM_PRICE = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: 'always' });
+    savePrefs(); applyAccent(); watchLang();
+    renderApp(); applyLangAll();
+    return langChanged;
+}
+function openPrefs() {
+    closeSidebar();
+    const chips = (name, items, cur) => items.map(([v, l]) => `<button type="button" class="chip pref-chip ${v === cur ? 'on' : ''}" data-pref="${name}" data-val="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('');
+    openModal('Aspetto, lingua e valuta', `<div class="form-group"><label>Lingua</label><div class="pref-row">${chips('lang', [['it', 'Italiano'], ['en', 'English']], prefs.lang)}</div></div>
+        <div class="form-group"><label>Valuta</label><div class="pref-row">${chips('cur', Object.entries(CURRENCIES).map(([k]) => [k, k]), prefs.cur)}</div>
+        <p class="empty" style="text-align:left">${prefs.lang === 'en' ? 'Only the symbol changes: amounts are not converted.' : 'Cambia solo il simbolo: gli importi non vengono convertiti.'}</p></div>
+        <div class="form-group"><label>Colore</label><div class="pref-row">${Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="pref-dot ${k === prefs.accent ? 'on' : ''}" data-pref="accent" data-val="${k}" style="background:${a.p}" aria-label="${a.name}" aria-pressed="${k === prefs.accent}"></button>`).join('')}</div></div>
+        <button type="button" onclick="closeQuickModal()">Chiudi</button>`);
+    $('fab-modal-content').querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { setPrefs({ [b.dataset.pref]: b.dataset.val }); openPrefs(); });
 }
 /* ---------- Avvio ---------- */
 const params = new URLSearchParams(location.search);
@@ -3724,7 +4291,7 @@ fillPlanForm();
 $('account-form').addEventListener('submit', submitAccount);
 if (userSecurityPin) showLock();
 if (locked) showVaultLock(true);
-wireVault(); initA11y(); initSwipe(); initIcons();
+wireVault(); initA11y(); initSwipe(); initIcons(); initLang();
 persist(); renderApp();
 setTimeout(integrityToast, 2500);
 migratePin().then(openPending);
