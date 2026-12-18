@@ -821,6 +821,87 @@
 .pref-dot { width: 34px !important; height: 34px; min-width: 34px; padding: 0 !important; border-radius: 50% !important; border: 3px solid transparent !important; background-image: none !important; box-shadow: none !important; }
 .pref-dot.on { border-color: var(--text) !important; transform: scale(1.1); }
 .jar-due { font-size: .72rem; margin-top: 4px; color: var(--text-light); }
+
+/* ---------- v4.5 Simmetria e allineamento ---------- */
+body { font-variant-numeric: tabular-nums; }
+/* Intestazione: titolo davvero al centro, a prescindere dai pulsanti */
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+header .header-title-area { grid-column: 2; grid-row: 1; flex-grow: 0; }
+header .header-actions { grid-column: 3; grid-row: 1; justify-self: end; }
+header .menu-btn { grid-column: 1; grid-row: 1; justify-self: start; position: static; }
+/* Niente righe e bordi laterali: la separazione è data da spazio e superfici */
+#backup-notice, #summary-banner, #pending-card { border-left: none; }
+.transaction-card, .budget-item, .inv-pos { border-bottom: none !important; }
+.account-actions-row, .recurring-category-body, .imp-footer, .inv-total, .fab-modal-header, .card > h2, .year-table th, .year-table td, .year-table tfoot th, .year-table tfoot td { border-top: none !important; border-bottom: none !important; }
+.card h2 { padding-bottom: 0; }
+.transaction-card { padding: 10px 2px; }
+.budget-item { padding-bottom: 0; margin-bottom: 14px; }
+.card[style*="linear-gradient"] { background-color: var(--card-bg) !important; }
+/* Importi: stessa larghezza di cifre, mai spezzati, sempre allineati a destra */
+.transaction-amount, .recurring-compact-amount, .account-balance-area, .inv-val strong, .cmp-val, .cmp-delta, .value, .budget-info > span:last-child, .day-head span:last-child, .fs-grid strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.budget-info { align-items: baseline; gap: 12px; }
+.budget-info > span:first-child { min-width: 0; }
+.budget-info > span:last-child { text-align: right; margin-left: auto; }
+.day-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 2px 4px; font-size: .72rem; }
+.transaction-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.transaction-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+/* Riepilogo filtri: tre celle uguali */
+#filter-summary { margin: 4px 0 6px; }
+.fs-count { text-align: center; font-size: .72rem; color: var(--text-light); margin-bottom: 8px; }
+.fs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fs-grid > div { background: var(--input-bg); border-radius: var(--radius-md); padding: 8px 4px; text-align: center; }
+.fs-grid small { display: block; font-size: .6rem; text-transform: uppercase; letter-spacing: .5px; color: var(--text-light); margin-bottom: 2px; }
+.fs-grid strong { font-size: .8rem; }
+/* Scorciatoie di periodo: griglia 2x2 invece di una riga tagliata */
+#quick-ranges { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; overflow: visible; }
+#quick-ranges .chip, #quick-ranges button { width: 100% !important; justify-content: center; text-align: center; white-space: nowrap; }
+/* Campi: stessa altezza, testo allineato, anche per i selettori data/ora di iOS */
+input, select { height: 44px; line-height: 1.2; }
+input[type="date"], input[type="time"], input[type="month"] {
+    -webkit-appearance: none; appearance: none; display: flex; align-items: center; width: 100%; min-width: 0;
+    height: 44px; min-height: 44px; padding: 0 12px; text-align: left; line-height: 1.2; box-sizing: border-box;
+}
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; padding: 0; min-height: 1.3em; line-height: 1.3; }
+input[type="date"]::-webkit-datetime-edit, input[type="time"]::-webkit-datetime-edit { padding: 0; text-align: left; }
+input[type="date"]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; padding: 0; width: 18px; height: 18px; }
+.date-filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.date-filter-grid > div { min-width: 0; }
+.date-filter-grid label, .form-group label { display: block; font-size: .72rem; margin-bottom: 6px; }
+.date-filter-grid input[type="date"] { height: 44px; padding: 0 10px !important; }
+/* Titoli con selettore: stessa riga, stessa altezza */
+.card h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+.card h2 select { width: auto; min-width: 112px; height: 36px; padding: 0 10px; font-size: .8rem; }
+/* Conti: azioni su una riga ordinata */
+.account-actions-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding-top: 10px; }
+.account-mgmt-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.account-mgmt-group button { width: 100% !important; padding: 8px 4px !important; font-size: .7rem !important; white-space: nowrap; justify-content: center; }
+.account-header-row { align-items: center; }
+/* Ricorrenti */
+.recurring-compact-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+.recurring-compact-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+/* Analisi: due box uguali, confronto in colonne */
+#tab-analytics .dashboard-grid { grid-template-columns: 1fr 1fr; }
+#tab-analytics .dashboard-grid .stat-box { width: auto; }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 6px 0; font-size: .78rem; }
+.cmp-label { display: flex; flex-direction: column; min-width: 0; }
+.cmp-label small { font-size: .64rem; margin-top: 1px; }
+.cmp-val { text-align: right; font-weight: 600; }
+.cmp-delta { text-align: right; min-width: 92px; font-size: .72rem; }
+.year-table td, .year-table th { padding: 7px 4px; }
+.year-table td:first-child, .year-table th:first-child { text-align: left; }
+/* Obiettivi e riepiloghi: testo in colonna, importi che non vanno a capo */
+.jar-due { text-align: left; }
+.jar-due strong { white-space: nowrap; }
+.sim-row, .slider-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#tab-analytics .dashboard-grid .stat-box, #tab-analytics .dashboard-grid .stat-box:first-child { grid-column: auto; width: auto; text-align: center; }
+.sim-slider-container label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sim-slider-container label strong { white-space: nowrap; }
+.account-mgmt-group button { font-size: .66rem !important; padding: 8px 2px !important; }
+.budget-item > .empty { margin: 3px 0 0; padding: 0; font-size: .68rem; line-height: 1.35; }
+#subs-list h3 { margin: 16px 0 8px !important; }
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(.75); }
 </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -865,7 +946,7 @@
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v4.4</span>
+            <span class="app-version-tag">Versione v4.5</span>
         </div>
         <div class="header-actions">
             <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
@@ -876,7 +957,7 @@
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.4</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.5</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-section-title" style="margin-top:0">Altre sezioni</div>
@@ -974,7 +1055,7 @@
         </div>
 
         <div class="card">
-            <h2>Controllo Budget & Alert Spese</h2>
+            <h2>📋 Controllo Budget & Alert Spese</h2>
             <div id="budget-alerts-container"></div>
             
             <div class="advice-box" id="smart-advice-box">
@@ -987,7 +1068,7 @@
     <div id="tab-transactions" class="tab-content">
         <div class="card">
             <h2>
-                <span>Ultime Operazioni</span>
+                <span>💳 Ultime Operazioni</span>
             </h2>
             <div class="filter-bar">
                 <select id="filter-type" onchange="onFilterChange()">
@@ -1045,7 +1126,7 @@
 
     <div id="tab-patrimony" class="tab-content">
         <div class="card" id="account-form-card">
-            <h2 id="account-form-title">Aggiungi / Crea Conto</h2>
+            <h2 id="account-form-title">🏦 Aggiungi / Crea Conto</h2>
             <form id="account-form">
                 <input type="hidden" id="acc-original-name" value="">
                 <div class="form-group">
@@ -1065,7 +1146,7 @@
 
         <div class="card">
             <h2>
-                <span>I tuoi Asset</span>
+                <span>💰 I tuoi Asset</span>
             </h2>
             <div id="account-list"></div>
         </div>
@@ -1075,7 +1156,7 @@
 
     <div id="tab-categories" class="tab-content">
         <div class="card">
-            <h2>Categorie Attive</h2>
+            <h2>🏷️ Categorie Attive</h2>
             <div class="category-list" id="category-list-manager"></div>
         </div>
         <div class="card"><h2><span>🧠 Regole automatiche</span><button class="btn-edit" onclick="openRuleForm()">+ Nuova</button></h2><p class="empty" style="text-align:left">Assegnano la categoria dalla descrizione: nell’import dell’estratto conto e quando scrivi una transazione.</p><div id="rules-list"></div></div>
@@ -1206,7 +1287,7 @@
             <div id="subs-list"></div>
         </div>
         <div class="card">
-            <h2>I tuoi Promemoria Ricorrenti</h2>
+            <h2>🔔 I tuoi Promemoria Ricorrenti</h2>
             <button class="btn-secondary" onclick="exportCalendar()" style="margin-bottom:10px;">📅 Aggiungi scadenze al calendario</button>
             <div id="recurring-list"></div>
         </div>
@@ -1254,7 +1335,7 @@
         </div>
 
         <div class="card" id="budget-tips-card" style="display: none;">
-            <h2>Suggerimenti sui budget</h2>
+            <h2>🧠 Suggerimenti sui budget</h2>
             <p class="empty" style="text-align: left;">In base agli ultimi 3 mesi completi.</p>
             <div id="budget-tips"></div>
         </div>
@@ -1356,7 +1437,7 @@
     </div>
 
     <script>
-const APP_VERSION = '4.4';
+const APP_VERSION = '4.5';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1413,8 +1494,8 @@ const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 // money: importo sempre visibile. secret: importo sensibile (patrimonio, saldi, entrate, debiti), nascosto con l'occhietto.
 let NUM_IT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
 const fmtNum = n => NUM_IT.format(round2(n) || 0);
-const money = n => `${CUR} ${fmtNum(n)}`;
-const secret = n => hideAccounts ? `${CUR} ••••••` : money(n);
+const money = n => `${CUR}\u00A0${fmtNum(n)}`;
+const secret = n => hideAccounts ? `${CUR}\u00A0••••••` : money(n);
 const TAG_RE = /(#[\p{L}\p{N}_]+)/gu;
 const tagsOf = s => (String(s).match(TAG_RE) || []).map(t => t.toLowerCase());
 let lastId = 0;
@@ -2223,13 +2304,13 @@ function editAccount(name) {
     const a = findAccount(name); if (!a) return;
     switchTab('patrimony');
     $('acc-original-name').value = a.name; $('acc-name').value = a.name; $('acc-balance').value = a.balance.toFixed(2);
-    $('account-form-title').textContent = `Modifica Conto: ${a.name}`;
+    $('account-form-title').textContent = `🏦 Modifica Conto: ${a.name}`;
     $('account-submit-btn').textContent = 'Aggiorna Conto';
     $('account-cancel-btn').style.display = 'inline-block';
 }
 function cancelEditAccount() {
     $('account-form').reset(); $('acc-original-name').value = '';
-    $('account-form-title').textContent = 'Aggiungi / Crea Conto';
+    $('account-form-title').textContent = '🏦 Aggiungi / Crea Conto';
     $('account-submit-btn').textContent = 'Salva Conto';
     $('account-cancel-btn').style.display = 'none';
 }
@@ -2637,7 +2718,7 @@ function renderTransactions() {
     if (!catSel.value) catSel.value = 'ALL';
     const all = filteredTransactions();
     const sum = type => all.filter(t => t.type === type && !t.adjust).reduce((s, t) => s + t.amount, 0);
-    $('filter-summary').innerHTML = `${all.length} movimenti • Entrate <strong>${secret(sum('Entrata'))}</strong> • Uscite <strong>${money(sum('Uscita'))}</strong> • Netto <strong>${secret(round2(sum('Entrata') - sum('Uscita')))}</strong>`;
+    $('filter-summary').innerHTML = `<div class="fs-count">${all.length} movimenti</div><div class="fs-grid"><div><small>Entrate</small><strong>${secret(sum('Entrata'))}</strong></div><div><small>Uscite</small><strong>${money(sum('Uscita'))}</strong></div><div><small>Netto</small><strong>${secret(round2(sum('Entrata') - sum('Uscita')))}</strong></div></div>`;
     $('filter-reset').style.display = filtersActive() ? '' : 'none';
     const desc = s => s.split(TAG_RE).map((part, i) => i % 2 ? `<span class="t-tag" data-tag="${esc(part)}" onclick="filterByTag(this.dataset.tag)">${esc(part)}</span>` : esc(part)).join('');
     const grouped = ['new', 'old'].includes($('filter-sort').value);
@@ -2647,8 +2728,8 @@ function renderTransactions() {
     const dayTotal = key => round2(all.filter(x => x.type === 'Uscita' && !x.adjust && localDate(new Date(x.date)) === key).reduce((a, x) => a + x.amount, 0));
     $('transaction-list').innerHTML = (all.slice(0, visibleCount).map(t => {
         const dk = localDate(new Date(t.date)); let head = '';
-        if (grouped && dk !== lastDay) { lastDay = dk; const tot = dayTotal(dk); head = `<div class="day-head"><span>${esc(dayLabel(dk))}</span>${tot > 0 ? `<span>−${money(tot)}</span>` : ''}</div>`; }
-        const transfer = t.type === 'Giroconto', kind = t.type.toLowerCase(), sign = transfer ? '' : t.type === 'Entrata' ? '+' : '-';
+        if (grouped && dk !== lastDay) { lastDay = dk; const tot = dayTotal(dk), cnt = all.filter(x => localDate(new Date(x.date)) === dk).length; head = `<div class="day-head"><span>${esc(dayLabel(dk))}</span>${tot > 0 && cnt > 1 ? `<span>−${money(tot)}</span>` : ''}</div>`; }
+        const transfer = t.type === 'Giroconto', kind = t.type.toLowerCase(), sign = transfer ? '' : t.type === 'Entrata' ? '+' : '−';
         const cat = !transfer && data.categories[t.type].find(c => c.name === t.category);
         const meta = transfer ? `Da <strong>${esc(t.fromAccount)}</strong> a <strong>${esc(t.toAccount)}</strong>` : `<span class="t-tag">${esc(cat?.emoji || '🏷️')} ${esc(t.category)}</span> • ${esc(t.accountName)}`;
         return `${head}<div class="transaction-card" data-id="${t.id}"><div class="transaction-left"><div class="transaction-badge ${kind}">${transfer ? ico('repeat') : esc(cat?.emoji || '🏷️')}</div>
@@ -2850,7 +2931,7 @@ function renderCompare(year, month) {
     const pd = new Date(year, month - 1, 1), cur = monthTotals(year, month), prev = monthTotals(pd.getFullYear(), pd.getMonth());
     const names = [...new Set([...Object.keys(cur.byCategory), ...Object.keys(prev.byCategory)])].sort((a, b) => (cur.byCategory[b] || 0) - (cur.byCategory[a] || 0));
     const delta = (a, b) => { const d = round2(a - b); return `<span style="color:${d > 0 ? 'var(--danger)' : d < 0 ? 'var(--success)' : 'var(--text-light)'}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '= '}${money(Math.abs(d))}</span>`; };
-    const row = (label, a, b) => `<div class="budget-info" style="margin-bottom:6px"><span>${label}</span><span>${money(a)} <small class="muted">(prima ${money(b)})</small> ${delta(a, b)}</span></div>`;
+    const row = (label, a, b) => `<div class="cmp-row"><span class="cmp-label">${label}<small class="muted">prima ${money(b)}</small></span><span class="cmp-val">${money(a)}</span><span class="cmp-delta">${delta(a, b)}</span></div>`;
     $('compare-title').textContent = `${monthShort(month)} ${year} ${prefs.lang === 'en' ? 'compared with' : 'rispetto a'} ${monthShort(pd.getMonth())} ${pd.getFullYear()}`;
     $('compare-list').innerHTML = names.length ? row('<strong>Totale uscite</strong>', cur.expense, prev.expense)
         + names.map(n => row(`${esc(emojiOf('Uscita', n))} ${esc(n)}`, cur.byCategory[n] || 0, prev.byCategory[n] || 0)).join('') : '<p class="empty">Nessuna spesa nei due mesi.</p>';
@@ -3738,9 +3819,9 @@ function renderInvestments() {
     }).join('');
     box.innerHTML = `<div class="card inv-hero"><small>Valore del portafoglio</small><div class="inv-big">${secret(value)}</div>
         <div class="inv-pl"><span style="color:${plColor}">${hideAccounts ? (CUR + ' ••••••') : (pl >= 0 ? '▲ ' : '▼ ') + sgn(pl) + money(Math.abs(pl)) + ' (' + pctText(value, cost) + ')'}</span><span class="muted">su ${secret(cost)} investiti</span></div></div>
-        <div class="card"><h2>Ripartizione</h2><div class="inv-donut"><svg viewBox="0 0 42 42" role="img" aria-label="Ripartizione del portafoglio">${segs}<text x="21" y="21" text-anchor="middle" fill="currentColor" font-size="7" font-weight="800">${list.length}</text><text x="21" y="26" text-anchor="middle" fill="currentColor" font-size="3" opacity=".6">${list.length === 1 ? 'posizione' : 'posizioni'}</text></svg><div class="inv-legend">${legend}</div></div></div>
-        <div class="card"><h2><span>Le tue posizioni</span><span class="inv-head-acts"><button class="btn-edit" onclick="openPricesForm()">🔄 Prezzi</button><button class="btn-edit" onclick="openInvestmentForm()">+ Nuova</button></span></h2>${rows}</div>
-        <div class="card"><h2>Nel patrimonio</h2><div class="budget-info"><span>Conti</span><strong>${secret(total())}</strong></div><div class="budget-info"><span>Investimenti</span><strong>${secret(value)}</strong></div>
+        <div class="card"><h2>📋 Ripartizione</h2><div class="inv-donut"><svg viewBox="0 0 42 42" role="img" aria-label="Ripartizione del portafoglio">${segs}<text x="21" y="21" text-anchor="middle" fill="currentColor" font-size="7" font-weight="800">${list.length}</text><text x="21" y="26" text-anchor="middle" fill="currentColor" font-size="3" opacity=".6">${list.length === 1 ? 'posizione' : 'posizioni'}</text></svg><div class="inv-legend">${legend}</div></div></div>
+        <div class="card"><h2><span>📈 Le tue posizioni</span><span class="inv-head-acts"><button class="btn-edit" onclick="openPricesForm()">🔄 Prezzi</button><button class="btn-edit" onclick="openInvestmentForm()">+ Nuova</button></span></h2>${rows}</div>
+        <div class="card"><h2>💰 Nel patrimonio</h2><div class="budget-info"><span>Conti</span><strong>${secret(total())}</strong></div><div class="budget-info"><span>Investimenti</span><strong>${secret(value)}</strong></div>
         <div class="budget-info inv-total"><span><strong>Patrimonio totale</strong></span><strong style="color:var(--accent-text)">${secret(netWorth())}</strong></div></div>${invDisclaimer()}`;
 }
 const invDisclaimer = () => `<p class="inv-disc">Strumento informativo: non costituisce consulenza finanziaria né invito a investire. I prezzi sono quelli inseriti da te.</p>`;
@@ -4265,6 +4346,7 @@ Uscite fisse (abbonamenti, affitto…)|Fixed expenses (subscriptions, rent…)
 {1} scadenza a importo variabile non inclusa.|{1} due date with a variable amount not included.
 {1} scadenze a importo variabile non incluse.|{1} due dates with variable amounts not included.
 (prima {1})|(before {1})
+prima {1}|before {1}
 Ricostruito dai movimenti: se modifichi a mano il saldo di un conto, lo storico si sposta.|Rebuilt from transactions: if you manually edit an account balance, the history shifts.
 Seleziona un hashtag per vedere i totali.|Select a hashtag to see the totals.
 Nel periodo hai registrato entrate per|In this period you recorded income of
