@@ -1869,7 +1869,7 @@ async function checkRecurringNotifications() {
     for (const r of dueItems().filter(r => !sent.ids.includes(r.id))) {
         const when = r.nextDate === today ? 'Scade oggi' : `Scaduta il ${fmtDate(fromYMD(r.nextDate))}`;
         try {
-            await reg.showNotification('SmartBudget - Promemoria', { body: `${when}: "${r.desc}"`, tag: `rec-${r.id}`, icon: './icon-192.png', data: { id: r.id } });
+            await reg.showNotification(trString('SmartBudget - Promemoria'), { body: `${trString(when)}: "${r.desc}"`, tag: `rec-${r.id}`, icon: './icon-192.png', data: { id: r.id } });
             sent.ids.push(r.id);
         } catch {}
     }
@@ -2564,15 +2564,15 @@ function renderAnalytics() {
     const labels = Object.keys(s.byCategory);
     const emoji = n => data.categories.Uscita.find(c => c.name === n)?.emoji || '🏷️';
     pieChart = drawChart(pieChart, 'categoryPieChart', { type: 'doughnut', options: chartOptions('bottom', false, false), data: {
-        labels: labels.length ? labels.map(n => `${emoji(n)} ${n}`) : ['Nessuna spesa'],
+        labels: labels.length ? labels.map(n => `${emoji(n)} ${trString(n)}`) : [trString('Nessuna spesa')],
         datasets: [{ data: labels.length ? labels.map(n => round2(s.byCategory[n])) : [1], backgroundColor: COLORS, borderWidth: 0 }] } });
     const count = Number($('trend-months-select').value) || 6;
     const trend = Array.from({ length: count }, (_, i) => new Date(year, month - (count - 1 - i), 1));
     const sums = trend.map(d => monthTotals(d.getFullYear(), d.getMonth()));
     barChart = drawChart(barChart, 'trendBarChart', { type: 'bar', options: chartOptions('top'), data: {
         labels: trend.map(d => d.toLocaleString(LOCALE, { month: 'short', year: '2-digit' })),
-        datasets: [{ label: 'Entrate', data: sums.map(x => x.income), backgroundColor: '#10b981', borderRadius: 4 },
-                   { label: 'Uscite', data: sums.map(x => x.expense), backgroundColor: '#ef4444', borderRadius: 4 }] } });
+        datasets: [{ label: trString('Entrate'), data: sums.map(x => x.income), backgroundColor: '#10b981', borderRadius: 4 },
+                   { label: trString('Uscite'), data: sums.map(x => x.expense), backgroundColor: '#ef4444', borderRadius: 4 }] } });
     const tags = [...new Set(data.transactions.flatMap(t => tagsOf(t.desc)))].sort();
     const sel = $('analytics-tag-select'), current = sel.value;
     sel.innerHTML = '<option value="">Seleziona un #tag...</option>' + options(tags, current);
@@ -2769,9 +2769,9 @@ function exportBackupJSON() {
 }
 function buildCSV() {
     const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-    const rows = [['Data', 'Tipo', 'Conto', 'Categoria', 'Importo', 'Descrizione'], ...data.transactions.map(t => [
-        fmtDate(new Date(t.date)), t.type, t.type === 'Giroconto' ? `${t.fromAccount} -> ${t.toAccount}` : t.accountName,
-        t.category || 'Giroconto', t.amount.toFixed(2).replace('.', ','), t.desc])];
+    const rows = [['Data', 'Tipo', 'Conto', 'Categoria', 'Importo', 'Descrizione'].map(h => trString(h)), ...data.transactions.map(t => [
+        fmtDate(new Date(t.date)), trString(t.type), t.type === 'Giroconto' ? `${t.fromAccount} -> ${t.toAccount}` : t.accountName,
+        trString(t.category) || trString('Giroconto'), t.amount.toFixed(2).replace('.', ','), t.desc])];
     return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
 }
 function exportTransactionsCSV() { download(`smartbudget_report_${localDate()}.csv`, buildCSV(), 'text/csv;charset=utf-8'); showToast('Report CSV esportato!'); }
@@ -2838,7 +2838,7 @@ function initServiceWorker() {
 }
 
 /* ---------- Report ---------- */
-const MONTHS_IT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+const monthShort = m => new Date(2000, m, 1).toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '');
 function carryOver(c, year, month) {
     if (!c.rollover || !(c.limit > 0)) return 0;
     const p = new Date(year, month - 1, 1), prev = monthTotals(p.getFullYear(), p.getMonth());
@@ -2851,14 +2851,14 @@ function renderCompare(year, month) {
     const names = [...new Set([...Object.keys(cur.byCategory), ...Object.keys(prev.byCategory)])].sort((a, b) => (cur.byCategory[b] || 0) - (cur.byCategory[a] || 0));
     const delta = (a, b) => { const d = round2(a - b); return `<span style="color:${d > 0 ? 'var(--danger)' : d < 0 ? 'var(--success)' : 'var(--text-light)'}">${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '= '}${money(Math.abs(d))}</span>`; };
     const row = (label, a, b) => `<div class="budget-info" style="margin-bottom:6px"><span>${label}</span><span>${money(a)} <small class="muted">(prima ${money(b)})</small> ${delta(a, b)}</span></div>`;
-    $('compare-title').textContent = `${MONTHS_IT[month]} ${year} rispetto a ${MONTHS_IT[pd.getMonth()]} ${pd.getFullYear()}`;
+    $('compare-title').textContent = `${monthShort(month)} ${year} ${prefs.lang === 'en' ? 'compared with' : 'rispetto a'} ${monthShort(pd.getMonth())} ${pd.getFullYear()}`;
     $('compare-list').innerHTML = names.length ? row('<strong>Totale uscite</strong>', cur.expense, prev.expense)
         + names.map(n => row(`${esc(emojiOf('Uscita', n))} ${esc(n)}`, cur.byCategory[n] || 0, prev.byCategory[n] || 0)).join('') : '<p class="empty">Nessuna spesa nei due mesi.</p>';
 }
 function renderYear(year) {
     let inc = 0, exp = 0;
     const net = v => `<td style="color:${v >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(v)}</td>`;
-    const rows = MONTHS_IT.map((n, m) => {
+    const rows = Array.from({ length: 12 }, (_, m) => monthShort(m)).map((n, m) => {
         const s = monthTotals(year, m); inc += s.income; exp += s.expense;
         return `<tr><td>${n}</td><td>${secret(s.income)}</td><td>${money(s.expense)}</td>${net(round2(s.income - s.expense))}</tr>`;
     }).join('');
@@ -2885,7 +2885,7 @@ function netWorthSeries(count) {
 function renderNetWorth() {
     const series = netWorthSeries(Number($('networth-months').value) || 12);
     netChart = drawChart(netChart, 'netWorthChart', { type: 'line', options: chartOptions('top'), data: { labels: series.map(x => x.label),
-        datasets: [{ label: 'Patrimonio', data: series.map(x => x.value), borderColor: '#818cf8', backgroundColor: '#818cf8', tension: 0.25, fill: false }] } });
+        datasets: [{ label: trString('Patrimonio'), data: series.map(x => x.value), borderColor: '#818cf8', backgroundColor: '#818cf8', tension: 0.25, fill: false }] } });
 }
 
 /* ---------- Email / SMS della banca ---------- */
@@ -3174,7 +3174,7 @@ function applyBudgetTip(name, to) {
 
 /* ---------- Riepilogo del mese ---------- */
 let summaryMonth = null;
-const MONTH_LONG = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const MONTH_LONG = new Proxy([], { get: (_, k) => /^\d+$/.test(k) ? new Date(2000, Number(k), 1).toLocaleDateString(LOCALE, { month: 'long' }).toLowerCase() : undefined });
 function monthSummary(y, m, reveal = false) {
     const S = reveal ? money : secret;
     const cur = monthTotals(y, m), pd = new Date(y, m - 1, 1), prev = monthTotals(pd.getFullYear(), pd.getMonth());
@@ -3194,7 +3194,7 @@ function monthSummary(y, m, reveal = false) {
     if (biggest) lines.push(`Spesa singola più alta: ${biggest.desc || biggest.category} ${money(biggest.amount)} (${fmtDate(new Date(biggest.date))})`);
     lines.push(`Giorni senza spese: ${quiet} su ${last}`);
     lines.push(over.length ? `Budget superati: ${over.join('; ')}` : 'Nessun budget superato 👏');
-    return { lines, empty: !cur.income && !cur.expense };
+    return { lines: prefs.lang === 'en' ? lines.map(l => trString(l)) : lines, empty: !cur.income && !cur.expense };
 }
 function openMonthSummary(y, m) {
     const now = new Date(); if (y === undefined) { const p = new Date(now.getFullYear(), now.getMonth() - (now.getDate() <= 7 ? 1 : 0), 1); y = p.getFullYear(); m = p.getMonth(); }
@@ -3680,7 +3680,8 @@ function syncBottomNav(tab) {
 }
 /* ---------- Investimenti (inserimento manuale dei prezzi) ---------- */
 const INV_COLORS = { ETF: '#4f7df3', Azione: '#f59e0b', Obbligazione: '#10b981', Crypto: '#c084fc', Altro: '#94a3b8' };
-const INV_KIND_LABEL = { ETF: 'ETF', Azione: 'Azioni', Obbligazione: 'Obbligazioni', Crypto: 'Crypto', Altro: 'Altro' };
+const invKindName = k => k === 'Altro' ? 'Altro tipo' : k;
+const INV_KIND_LABEL = { ETF: 'ETF', Azione: 'Azioni', Obbligazione: 'Obbligazioni', Crypto: 'Crypto', Altro: 'Altro tipo' };
 const roundN = (n, d) => Math.round((Number(n) + Number.EPSILON) * 10 ** d) / 10 ** d;
 // Quantità e prezzi accettano più decimali dei normali importi (es. 0,045 BTC)
 function parseDec(v, dec = 8) {
@@ -3730,7 +3731,7 @@ function renderInvestments() {
     const rows = list.map(p => {
         const v = invValue(p), c = invCost(p), d = round2(v - c), col = d >= 0 ? 'var(--success)' : 'var(--danger)';
         return `<div class="inv-pos" data-iid="${p.id}"><div class="inv-top"><div class="inv-tick">${esc(p.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4).toUpperCase() || '•')}</div>
-            <div class="inv-name"><strong>${esc(p.name)}</strong><small>${INV_KIND_LABEL[p.kind] === 'Azioni' ? 'Azione' : p.kind} • ${hideAccounts ? '••' : NUM_QTY.format(p.qty)} × ${hideAccounts ? (CUR + ' ••••') : CUR + ' ' + NUM_PRICE.format(p.price)}</small></div>
+            <div class="inv-name"><strong>${esc(p.name)}</strong><small>${invKindName(p.kind)} • ${hideAccounts ? '••' : NUM_QTY.format(p.qty)} × ${hideAccounts ? (CUR + ' ••••') : CUR + ' ' + NUM_PRICE.format(p.price)}</small></div>
             <div class="inv-val"><strong>${secret(v)}</strong><small style="color:${col}">${hideAccounts ? '••••' : sgn(d) + NUM_IT.format(Math.abs(d)) + ' (' + pctText(v, c) + ')'}</small></div></div>
             <div class="inv-bot"><span>Carico medio ${hideAccounts ? (CUR + ' ••••') : CUR + ' ' + NUM_PRICE.format(p.avg)}${p.updated ? ' • agg. ' + fmtDate(fromYMD(p.updated)) : ''}</span>
             <span class="inv-acts"><button class="btn-edit" onclick="openPriceForm(${p.id})">🔄 Prezzo</button><button class="btn-edit" onclick="openInvestmentForm(${p.id})" aria-label="Modifica" title="Modifica">✏️</button><button class="btn-danger" onclick="deleteInvestment(${p.id})" aria-label="Elimina posizione">Elimina</button></span></div></div>`;
@@ -3747,7 +3748,7 @@ function openInvestmentForm(id) {
     const p = id ? data.investments.find(x => x.id === id) : null;
     const accs = data.accounts.map(a => `<option value="${esc(a.name)}" ${a.isMain ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
     openModal(p ? 'Modifica posizione' : '📈 Nuova posizione', `<form id="inv-form">
-        <div class="form-group"><label>Tipo</label><select id="inv-kind">${INV_KINDS.map(k => `<option ${p && p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Tipo</label><select id="inv-kind">${INV_KINDS.map(k => `<option value="${k}" ${p && p.kind === k ? 'selected' : ''}>${invKindName(k)}</option>`).join('')}</select></div>
         <div class="form-group"><label>Nome o simbolo</label><input type="text" id="inv-name" maxlength="40" value="${esc(p?.name || '')}" placeholder="Es. VWCE, Bitcoin" required autocomplete="off"></div>
         <div class="form-group"><label>Quantità</label><input type="text" inputmode="decimal" id="inv-qty" value="${p ? esc(String(p.qty).replace('.', ',')) : ''}" required></div>
         <div class="form-group"><label>Prezzo medio di carico (€)</label><input type="text" inputmode="decimal" id="inv-avg" value="${p ? esc(String(p.avg).replace('.', ',')) : ''}" required></div>
@@ -4199,18 +4200,342 @@ Sterlina (£)|Pound sterling (£)
 Franco svizzero (CHF)|Swiss franc (CHF)
 Euro (€)|Euro (€)
 Nel barattolo non c\\'è abbastanza!|Not enough in the jar!`;
-const EN_MAP = {}, IT_MAP = {};
-EN_PAIRS.split('\n').forEach(l => { const i = l.indexOf('|'); if (i > 0) { EN_MAP[l.slice(0, i)] = l.slice(i + 1); IT_MAP[l.slice(i + 1)] = l.slice(0, i); } });
+const EN_EXTRA = String.raw`Oggi|Today
+Ieri|Yesterday
+Domani|Tomorrow
+Mensile|Monthly
+Giornaliera|Daily
+Settimanale|Weekly
+Trimestrale|Quarterly
+Semestrale|Every 6 months
+Annuale|Yearly
+Stipendio|Salary
+Variabile|Variable
+Da classificare|Unclassified
+Casa / Affitto|Home / Rent
+Spesa Alimentare|Groceries
+Bollette & Utenze|Bills & Utilities
+Trasporti / Auto|Transport / Car
+Svago & Ristoranti|Leisure & Dining
+Salute & Sport|Health & Sports
+Investimenti / Extra|Investments / Extra
+Conto Corrente|Checking Account
+Risparmi|Savings
+problema|issue
+problemi|issues
+~• Entrate|~• Income
+~• Uscite|~• Expenses
+~• Netto|~• Net
+1. Data|1. Date
+2. Descrizione|2. Description
+3. Importo|3. Amount
+— nessuna —|— none —
+non garantita|not guaranteed
+non disponibile|unavailable
+cifrata (password attiva)|encrypted (password on)
+Non risulta ancora nessun backup.|No backup yet.
+forse già registrata|maybe already recorded
+possibile duplicato|possible duplicate
+Ti restano per oggi. Spesa giornaliera sostenibile|You have this left today. Sustainable daily spending
+Hai superato il limite di oggi.|You have exceeded today's limit.
+(già spesi oggi {1}). Calcolato sui budget delle spese variabili: {2} ancora disponibili per {3} giorni.|(already spent today {1}). Based on variable-expense budgets: {2} still available for {3} days.
+(già spesi oggi {1}). Calcolato sui budget delle spese variabili: {2} ancora disponibili per {3} giorno.|(already spent today {1}). Based on variable-expense budgets: {2} still available for {3} day.
+Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese ({1} per {2} giorni).|No budget set: based on the balance of all accounts and due dates until month end ({1} over {2} days).
+Nessun budget impostato: calcolato su saldo di tutti i conti e scadenze fino a fine mese ({1} per {2} giorno).|No budget set: based on the balance of all accounts and due dates until month end ({1} over {2} day).
+Spese variabili: circa {1}/giorno. Spesa stimata a fine mese|Variable spending: about {1}/day. Estimated end-of-month spending
+(incluse ricorrenti in arrivo: {1}), flusso netto previsto|(including upcoming recurring: {1}), expected net flow
+. Saldo previsto a fine mese su tutti i conti:|. Expected end-of-month balance across all accounts:
+Saldo previsto a fine mese su tutti i conti:|Expected end-of-month balance across all accounts:
+Il saldo potrebbe scendere sotto zero intorno al {1} (minimo {2}).|Your balance could drop below zero around {1} (minimum {2}).
+Risparmiato il {1}% questo mese.|Saved {1}% this month.
+Gestione stabile.|Steady management.
+Uscite superiori alle entrate!|Expenses exceed income!
+Nessuna transazione questo mese.|No transactions this month.
+Nessuna transazione in questo mese.|No transactions this month.
+{1} movimenti|{1} transactions
+Mostra altre ({1})|Show more ({1})
+{1} DA FARE|{1} TO DO
+Budget: {1} • fissa|Budget: {1} • fixed
+Entro il {1} ({2} giorni): servono circa|By {1} ({2} days): you need about
+al mese|per month
+{1} / mese|{1} / month
+≈ {1}/mese • {2}/anno • prossimo {3}|≈ {1}/month • {2}/year • next {3}
+Entrate fisse|Fixed income
+Uscite fisse (abbonamenti, affitto…)|Fixed expenses (subscriptions, rent…)
+{1} scadenza a importo variabile non inclusa.|{1} due date with a variable amount not included.
+{1} scadenze a importo variabile non incluse.|{1} due dates with variable amounts not included.
+(prima {1})|(before {1})
+Ricostruito dai movimenti: se modifichi a mano il saldo di un conto, lo storico si sposta.|Rebuilt from transactions: if you manually edit an account balance, the history shifts.
+Seleziona un hashtag per vedere i totali.|Select a hashtag to see the totals.
+Nel periodo hai registrato entrate per|In this period you recorded income of
+e uscite per|and expenses of
+Eccellente! Tasso di risparmio del {1}%.|Excellent! Savings rate of {1}%.
+Gestione regolare. Il tasso di risparmio ({1}%) può crescere.|Regular management. Your savings rate ({1}%) can grow.
+Le uscite superano le entrate in questo periodo.|Expenses exceed income in this period.
+Cifra del PIN|PIN digit
+Apri il menu|Open menu
+Nascondi gli importi|Hide amounts
+Mostra o nascondi gli importi|Show or hide amounts
+Menu principale|Main menu
+Cambia tema|Change theme
+Risparmio mensile simulato|Simulated monthly savings
+Andamento del patrimonio negli ultimi mesi|Net worth trend over recent months
+Archiviazione protetta: {1} • Copia interna: {2} • Su iPhone aggiungi l’app alla schermata Home per evitare cancellazioni automatiche.|Protected storage: {1} • Internal copy: {2} • On iPhone, add the app to your Home Screen to avoid automatic deletion.
+Archiviazione protetta: {1} • Copia interna: {2}|Protected storage: {1} • Internal copy: {2}
+Uscita → {1}|Expense → {1}
+Entrata → {1}|Income → {1}
+Giroconto → {1}|Transfer → {1}
+I dati vengono cifrati (AES-256) con una password e, se vuoi, sbloccati con Face ID. Senza la password nessuno può leggerli, nemmeno io.|Your data is encrypted (AES-256) with a password and, if you want, unlocked with Face ID. Without the password nobody can read it, not even me.
+Nuovo Promemoria|New Reminder
+Crea Ricorrente|Create Recurring
+Nuovo Barattolo|New Jar
+Modifica Transazione|Edit Transaction
+Modifica Promemoria|Edit Reminder
+Salva Modifiche|Save Changes
+Modifica Barattolo|Edit Jar
+Modifica Conto: {1}|Edit Account: {1}
+Aggiorna Conto|Update Account
+Registra Transazione|Record Transaction
+→ mittente: l’indirizzo della tua banca.|→ sender: your bank’s address.
+Aggiungi a file di testo|Append to Text File
+(iCloud Drive), con il contenuto dell’email, a capo,|(iCloud Drive), with the email content, new line,
+→ scegli quel file → Leggi. Le email già lette vengono ignorate.|→ choose that file → Read. Emails already read are ignored.
+I nomi delle azioni possono variare con la versione di iOS.|Action names may vary with the iOS version.
+Comandi Rapidi|Shortcuts
+Automazione → Nuova →|Automation → New →
+Es. Pagamento di {1} presso ESSELUNGA con carta ****1234 il {2}|E.g. Payment of {1} at ESSELUNGA with card ****1234 on {2}
+{1} registrate • {2} da confermare • {3} già viste • {4} non lette|{1} recorded • {2} to confirm • {3} already seen • {4} unread
+Salda con {1}|Settle with {1}
+Registra anche un’entrata sul conto|Also record an income on the account
+Registra anche {1} sul conto|Also record {1} on the account
+Allora categoria|Then category
+Prezzo attuale per unità (€)|Current price per unit (€)
+Entrate {1} • Uscite {2} • Netto {3} (risparmio {4}%)|Income {1} • Expenses {2} • Net {3} (savings {4}%)
+Entrate {1} • Uscite {2} • Netto {3}|Income {1} • Expenses {2} • Net {3}
+Rispetto a {1}: uscite {2} ({3}%)|Compared with {1}: expenses {2} ({3}%)
+Le spese maggiori: {1}|Biggest expenses: {1}
+Aumento maggiore: {1} (+{2})|Biggest increase: {1} (+{2})
+Spesa singola più alta: {1} {2} ({3})|Highest single expense: {1} {2} ({3})
+Giorni senza spese: {1} su {2}|Days without spending: {1} of {2}
+Budget superati: {1}|Budgets exceeded: {1}
+Nessun budget superato 👏|No budgets exceeded 👏
+Riepilogo di {1} {2}|Summary for {1} {2}
+Più conti sono segnati come principali.|Multiple accounts are marked as main.
+Nessun conto principale.|No main account.
+{1} movimenti fanno riferimento al conto «{2}» che non esiste più.|{1} transactions refer to the account “{2}”, which no longer exists.
+Categorie usate ma non presenti nell’elenco: {1}.|Categories used but missing from the list: {1}.
+{1} movimenti con identificativo duplicato (rischio di eliminare quello sbagliato).|{1} transactions with a duplicate ID (risk of deleting the wrong one).
+Il promemoria «{1}» usa un conto che non esiste.|The reminder “{1}” uses an account that does not exist.
+Il promemoria «{1}» è scaduto da più di 45 giorni ({2}).|The reminder “{1}” expired more than 45 days ago ({2}).
+{1} carte associate a conti che non esistono più.|{1} cards linked to accounts that no longer exist.
+Salvadanai collegati a conti che non esistono: {1}.|Jars linked to accounts that do not exist: {1}.
+{1} movimenti da confermare puntano a un conto che non esiste.|{1} transactions to confirm point to an account that does not exist.
+{1} movimenti hanno una data a più di un anno nel futuro.|{1} transactions have a date more than a year in the future.
+{1} movimenti con importo nullo o negativo.|{1} transactions with a zero or negative amount.
+Conti con lo stesso nome: {1}. Rinominane uno dalla scheda Patrimonio.|Accounts with the same name: {1}. Rename one from the Net Worth tab.
+Dati riparati.|Data repaired.
+Controllo dati: {1} {2}. Vedi il menu → 🩺 Controllo dati.|Data check: {1} {2}. See the menu → 🩺 Data check.
+Ho letto {1} righe. Controlla che le colonne siano giuste (date in formato giorno/mese/anno).|I read {1} rows. Check that the columns are right (dates in day/month/year format).
+{1} movimenti trovati|{1} transactions found
+Aggiorna il saldo di «{1}»|Update the balance of “{1}”
+di {1} • Entrate {2} • Uscite {3}|of {1} • Income {2} • Expenses {3}
+Importa {1} movimenti|Import {1} transactions
+{1} movimenti importati.|{1} transactions imported.
+{1} riga ignorata (senza data o importo valido).|{1} row skipped (no valid date or amount).
+{1} righe ignorate (senza data o importo valido).|{1} rows skipped (no valid date or amount).
+Questo dispositivo o browser non supporta lo sblocco biometrico sicuro.|This device or browser does not support secure biometric unlock.
+Attivazione annullata o non riuscita.|Activation cancelled or failed.
+Disattivare la cifratura? I dati torneranno in chiaro su questo dispositivo.|Turn off encryption? Your data will go back to plain text on this device.
+Nuova password (almeno 8 caratteri)|New password (at least 8 characters)
+La cifratura richiede una connessione sicura (HTTPS).|Encryption requires a secure connection (HTTPS).
+Ho capito: se la dimentico i dati si recuperano solo da un backup|I understand: if I forget it, data can only be recovered from a backup
+Cifratura attiva 🔐 Ti consiglio un backup ora.|Encryption on 🔐 I recommend a backup now.
+Non sono riuscito ad attivare la cifratura: i dati non sono stati toccati.|I could not turn on encryption: your data was not touched.
+I dati sono cifrati su questo dispositivo. Il backup JSON resta in chiaro: conservalo con cura.|Your data is encrypted on this device. The JSON backup stays in plain text: keep it safe.
+Lo sblocco biometrico non è disponibile su questo dispositivo o browser.|Biometric unlock is not available on this device or browser.
+Sblocco in corso…|Unlocking…
+Password errata.|Wrong password.
+Face ID non riuscito: usa la password.|Face ID failed: use your password.
+Nuovo PIN (lascia vuoto per disattivare):|New PIN (leave empty to turn off):
+Scade oggi|Due today
+Scaduta il {1}|Expired on {1}
+Transazione rimossa.|Transaction removed.
+Transazione salvata!|Transaction saved!
+{1} registrata.|{1} recorded.
+Importo (€):|Amount (€):
+Modello eliminato.|Template deleted.
+Budget "{1}" superato!|Budget "{1}" exceeded!
+Budget "{1}": oltre l'80% del budget|Budget "{1}": over 80% of the budget used
+Apri il file per aggiungerlo al calendario.|Open the file to add it to your calendar.
+"{1}" registrata!|"{1}" recorded!
+Importo per "{1}" (€):|Amount for "{1}" (€):
+Promemoria eliminato.|Reminder deleted.
+Categoria eliminata.|Category deleted.
+Conto principale: {1}|Main account: {1}
+Eliminare "{1}"?\n{2} transazioni resteranno nello storico, {3} promemoria collegati saranno eliminati.|Delete "{1}"?\n{2} transactions will stay in history, {3} linked reminders will be deleted.
+Conto eliminato.|Account deleted.
+{1} (eliminato)|{1} (deleted)
+Scaduto il {1}: mancano {2}|Overdue since {1}: {2} remaining
+Barattolo eliminato.|Jar deleted.
+Saldo non copre i barattoli|Balance does not cover the jars
+Libero: {1}|Free: {1}
+Per arrivarci in|To get there in
+{1} mesi|{1} months
+(il piano ne prevede {1}).|(the plan expects {1}).
+Seleziona un accantonamento maggiore di zero.|Select a saving amount greater than zero.
+Colmerai i restanti|You will cover the remaining
+in circa|in about
+Scartata.|Discarded.
+Regola creata: «{1}» → {2}.|Rule created: “{1}” → {2}.
+{1} movimenti registrati.|{1} transactions recorded.
+Condivisione non riuscita.|Sharing failed.
+Voce salvata.|Entry saved.
+Voce eliminata.|Entry deleted.
+Saldato.|Settled.
+Rimborso {1}|Refund {1}
+ti deve|owes you
+siete in pari|you are even
+Da restituire|To give back
+Imposta {1}|Set {1}
+Budget di {1}: {2}.|Budget for {1}: {2}.
+Saldo reale in banca (€). Nell'app: {1}|Real bank balance (€). In the app: {1}
+Il saldo passerà da € {1} a € {2}.\nVerrà registrata una rettifica di € {3} che non conta nelle statistiche.|The balance will go from € {1} to € {2}.\nAn adjustment of € {3} will be recorded, which does not count in statistics.
+Saldo riconciliato.|Balance reconciled.
+Rettifica saldo|Balance adjustment
+Riconcilia "{1}"|Reconcile "{1}"
+Se contiene «{1}»|If it contains “{1}”
+Regola eliminata.|Rule deleted.
+Ultimo backup {1} giorni fa.|Last backup {1} days ago.
+Backup scaricato (NON cifrato: conservalo con cura).|Backup downloaded (NOT encrypted: keep it safe).
+Consigliato: il file viene cifrato con una password. Senza la password non si può aprire, nemmeno da me: annotala o usa quella dell’app.|Recommended: the file is encrypted with a password. Without it, it cannot be opened, not even by me: write it down or use the app password.
+Il file conterrà tutti i tuoi dati in chiaro. Continuare?|The file will contain all your data in plain text. Continue?
+Backup cifrato scaricato 🔐|Encrypted backup downloaded 🔐
+Non sono riuscito a cifrare il backup: nessun file creato.|I could not encrypt the backup: no file created.
+Backup creato da una versione più recente: aggiorna prima l’app.|Backup created by a newer version: update the app first.
+Ripristinare il backup? I dati attuali verranno sostituiti.|Restore the backup? Current data will be replaced.
+Per aprire un backup cifrato serve una connessione sicura (HTTPS).|Opening an encrypted backup requires a secure connection (HTTPS).
+Controllo in corso…|Checking…
+~Casa / Affitto|~Home / Rent
+~Spesa Alimentare|~Groceries
+~Bollette & Utenze|~Bills & Utilities
+~Trasporti / Auto|~Transport / Car
+~Svago & Ristoranti|~Leisure & Dining
+~Salute & Sport|~Health & Sports
+~Investimenti / Extra|~Investments / Extra
+(già spesi oggi {1}).|(already spent today {1}).
+entrate|income
+uscite|expenses
+{1}/mese|{1}/month
+: {1} transazioni, uscite|: {1} transactions, expenses
+Spesa giornaliera sostenibile|Sustainable daily spending
+Ti restano per oggi.|You have this left today.
+Saldo|Balance
+Su iPhone aggiungi l’app alla schermata Home per evitare cancellazioni automatiche.|On iPhone, add the app to your Home Screen to avoid automatic deletion.
+"{1}": oltre l'80% del budget|"{1}": over 80% of the budget used
+Giroconti Ricorrenti|Recurring Transfers
+a capo.|new line.
+Selezionati|Selected
+devi|you owe
+servono|you need
+fissa|fixed
+Nessuna spesa|No expenses
+Riepilogo di|Summary for
+Patrimonio|Net worth
+Cambia solo il simbolo: gli importi non vengono convertiti.|Only the symbol changes: amounts are not converted.
+SmartBudget Protezione|SmartBudget Protection
+Versione|Version
+Esporta Report (CSV)|Export Report (CSV)
+pronto|ready
+posizione|position
+posizioni|positions
+Se contiene «{1}»|If it contains “{1}”
+Se contiene «»|If it contains “”
+{1} voce|{1} entry
+{1} voci|{1} entries
+Ti deve|Owes you
+Devi|You owe
+Completato:|Completed:
+Scad.|Due
+Stipendio ({1})|Salary ({1})
+({1} su {2})|({1} of {2})
+Ricorda: contiene|Remember: contains
+{1} segnalazioni|{1} warnings
+{1} segnalazione|{1} warning
+Versione {1}|Version {1}
+{1} • Scad.|{1} • Due
+Uscita|Expense
+Giroconto|Transfer
+Obbligazione|Bond
+Altro tipo|Other
+Azioni|Stocks
+Obbligazioni|Bonds
+Pagamento carta|Card payment
+Prelievo contanti|Cash withdrawal
+Addebito diretto|Direct debit
+Commissioni bancarie|Bank fees
+Bonifico in uscita|Outgoing transfer
+Accredito|Credit
+Gli appunti sono vuoti.|The clipboard is empty.
+Non riesco a leggere gli appunti: incolla il testo a mano.|I cannot read the clipboard: paste the text manually.
+I dati sembrano spariti, ma ho trovato una copia cifrata. Ripristinarla? (servirà la tua password)|Your data seems to be gone, but I found an encrypted copy. Restore it? (you will need your password)
+I dati sembrano spariti, ma ho trovato una copia di sicurezza del {1}.\n\nOK = ripristinala\nAnnulla = riparti da zero|Your data seems to be gone, but I found a backup from {1}.\n\nOK = restore it\nCancel = start from scratch
+Dati ripristinati dalla copia interna.|Data restored from the internal copy.
+Carico medio {1} • agg. {2}|Average cost {1} • upd. {2}
+Carico medio {1}|Average cost {1}
+su {1} investiti|of {1} invested
+Modifica posizione|Edit position
+Acquisto {1}|Purchase {1}
+Prezzo di {1}|Price of {1}
+Eliminare la posizione "{1}"? Il saldo dei conti non cambia.|Delete the position "{1}"? Account balances do not change.`;
+const EXACT_EN = {}, EXACT_IT = {}, PATS_EN = [], PATS_IT = [];
+function compilePattern(src, dst) {
+    const toks = src.split(/(\{\d\})/).filter(t => t !== ''), idx = [];
+    let rx = '', lits = [];
+    toks.forEach((t, i) => {
+        const m = t.match(/^\{(\d)\}$/);
+        if (m) { idx.push(Number(m[1])); rx += i === toks.length - 1 ? '([^\\n]+)' : '([^\\n]+?)'; }
+        else { rx += t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); if (t.trim()) lits.push(t); }
+    });
+    return { anchor: lits.sort((a, b) => b.length - a.length)[0] || '', re: new RegExp(rx, 'g'), idx, dst, len: src.length };
+}
+(EN_PAIRS + '\n' + EN_EXTRA).split('\n').forEach(l => {
+    const i = l.indexOf('|'); if (i <= 0) return;
+    let it = l.slice(0, i).replace(/\\n/g, '\n'), en = l.slice(i + 1).replace(/\\n/g, '\n');
+    if (!/^~|\{\d\}/.test(it)) { it = it.replace(/^[^\p{L}\p{N}]+/u, ''); en = en.replace(/^[^\p{L}\p{N}]+/u, ''); }
+    if (it.startsWith('~')) { const k = it.slice(1); PATS_EN.push({ anchor: k, re: new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), idx: [], dst: en.replace(/^~/, ''), len: k.length }); PATS_IT.push({ anchor: en.replace(/^~/, ''), re: new RegExp(en.replace(/^~/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), idx: [], dst: k, len: en.length }); }
+    else if (/\{\d\}/.test(it)) { PATS_EN.push(compilePattern(it, en)); PATS_IT.push(compilePattern(en, it)); }
+    else { EXACT_EN[it] = en; if (!(en in EXACT_IT)) EXACT_IT[en] = it; }
+});
+PATS_EN.sort((a, b) => b.len - a.len); PATS_IT.sort((a, b) => b.len - a.len);
 const CUR_RE = /(\(|\bda |\bfino a )(€|\$|£|CHF)(\)?)/g;
-function trString(s) {
+function trPatterns(s, pats, depth) {
+    let out = s;
+    for (const p of pats) {
+        if (p.anchor && !out.includes(p.anchor)) continue;
+        p.re.lastIndex = 0;
+        out = out.replace(p.re, (...m) => p.dst.replace(/\{(\d)\}/g, (_, n) => {
+            const k = p.idx.indexOf(Number(n)); const cap = k >= 0 ? m[k + 1] : '';
+            return depth < 2 ? trString(cap, depth + 1) : cap;
+        }));
+    }
+    return out;
+}
+function trString(s, depth = 0) {
     const m = s.match(/^([^\p{L}\p{N}]*)([\s\S]*?)(\s*)$/u);
     if (!m || !m[2]) return s;
-    const canon = m[2].replace(CUR_RE, '$1€$3');
-    const dict = prefs.lang === 'en' ? EN_MAP : IT_MAP;
-    let core = Object.prototype.hasOwnProperty.call(dict, canon) ? dict[canon] : canon;
-    if (CUR !== '€' || canon !== m[2]) core = core.replace(CUR_RE, (_, a, _c, b) => a + CUR + b);
-    return m[1] + core + m[3];
+    const en = prefs.lang === 'en', exact = en ? EXACT_EN : EXACT_IT;
+    const canonCore = m[2].replace(CUR_RE, '$1€$3');
+    let out;
+    if (Object.prototype.hasOwnProperty.call(exact, canonCore)) out = m[1] + exact[canonCore] + m[3];
+    else { const full = s.replace(CUR_RE, '$1€$3'); out = trPatterns(full, en ? PATS_EN : PATS_IT, depth); if (out === full) out = s; }
+    if (CUR !== '€' || canonCore !== m[2]) out = out.replace(CUR_RE, (_, a, _c, b) => a + CUR + b);
+    return out;
 }
+// Conferme e avvisi di sistema (non sono nel DOM): tradotti al volo
+(() => {
+    const c = window.confirm.bind(window), a = window.alert.bind(window), pr = window.prompt.bind(window);
+    window.confirm = m => c(trString(String(m))); window.alert = m => a(trString(String(m))); window.prompt = (m, d) => pr(trString(String(m)), d);
+})();
 let trBusy = false, trObserver = null;
 function trAttrs(el) {
     ['placeholder', 'title', 'aria-label'].forEach(a => {
@@ -4275,7 +4600,7 @@ function openPrefs() {
     const chips = (name, items, cur) => items.map(([v, l]) => `<button type="button" class="chip pref-chip ${v === cur ? 'on' : ''}" data-pref="${name}" data-val="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('');
     openModal('Aspetto, lingua e valuta', `<div class="form-group"><label>Lingua</label><div class="pref-row">${chips('lang', [['it', 'Italiano'], ['en', 'English']], prefs.lang)}</div></div>
         <div class="form-group"><label>Valuta</label><div class="pref-row">${chips('cur', Object.entries(CURRENCIES).map(([k]) => [k, k]), prefs.cur)}</div>
-        <p class="empty" style="text-align:left">${prefs.lang === 'en' ? 'Only the symbol changes: amounts are not converted.' : 'Cambia solo il simbolo: gli importi non vengono convertiti.'}</p></div>
+        <p class="empty" style="text-align:left">Cambia solo il simbolo: gli importi non vengono convertiti.</p></div>
         <div class="form-group"><label>Colore</label><div class="pref-row">${Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="pref-dot ${k === prefs.accent ? 'on' : ''}" data-pref="accent" data-val="${k}" style="background:${a.p}" aria-label="${a.name}" aria-pressed="${k === prefs.accent}"></button>`).join('')}</div></div>
         <button type="button" onclick="closeQuickModal()">Chiudi</button>`);
     $('fab-modal-content').querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { setPrefs({ [b.dataset.pref]: b.dataset.val }); openPrefs(); });
