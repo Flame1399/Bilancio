@@ -902,6 +902,21 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; paddi
 .budget-item > .empty { margin: 3px 0 0; padding: 0; font-size: .68rem; line-height: 1.35; }
 #subs-list h3 { margin: 16px 0 8px !important; }
 [data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1) opacity(.75); }
+
+/* v4.7: ricerca, prossimi 7 giorni, passo del budget */
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.gs-sec{margin-top:14px}.gs-title{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-light);margin:0 2px 6px}
+.gs-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;margin:0 0 6px;border-radius:12px;border:1px solid var(--border);background:var(--card-bg)!important;background-image:none!important;box-shadow:none!important;color:var(--text)!important;text-align:left;font:inherit}
+.gs-main{display:flex;flex-direction:column;min-width:0}.gs-main strong,.gs-main small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gs-main small{color:var(--text-light);font-size:.72rem;margin-top:2px}
+.gs-val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#gs-input{width:100%;height:44px}
+.bud-pace{display:block;margin-top:5px;font-size:.72rem}
+.week-row{cursor:pointer}
+
+/* v4.7: intestazione simmetrica (cerca a sinistra, occhio e tema a destra) e campi file */
+#search-btn{grid-column:1;grid-row:1;justify-self:start;margin-left:48px;position:static}
+input[type=file]{height:44px;padding:9px 12px;font-size:.85rem;color:var(--text-light)}
+input[type=file]::file-selector-button{height:26px;margin:0 10px 0 0;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font:inherit;font-size:.8rem;cursor:pointer}
 </style>
 </head>
 <body data-theme="dark" onclick="handleBodyClick(event)">
@@ -946,8 +961,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; paddi
         <button class="menu-btn" onclick="toggleSidebar()">☰</button>
         <div class="header-title-area">
             <h1>SmartBudget</h1>
-            <span class="app-version-tag">Versione v4.5</span>
+            <span class="app-version-tag">Versione v4.7</span>
         </div>
+        <button class="theme-btn" onclick="openSearch()" id="search-btn" aria-label="Cerca">🔍</button>
         <div class="header-actions">
             <button class="theme-btn eye-header" onclick="toggleAccountsVisibility()" id="eye-btn" aria-pressed="true" aria-label="Mostra gli importi">🙈</button>
             <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle-icon" title="Cambia Tema">☀️</button>
@@ -957,7 +973,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; paddi
     <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.5</span></h3>
+            <h3>SmartBudget <span style="font-size:0.62rem; color:var(--text-light);">v4.7</span></h3>
             <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
         </div>
         <div class="sidebar-section-title" style="margin-top:0">Altre sezioni</div>
@@ -1024,6 +1040,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; paddi
                 <h3>Uscite Mese</h3>
                 <div class="value expense" id="monthly-expense">€ 0.00</div>
             </div>
+        </div>
+
+                <div class="card" id="week-card" style="display: none;">
+            <h2><span>📆 Prossimi 7 giorni</span></h2>
+            <div id="week-list"></div>
         </div>
 
                 <div class="card" id="pending-card" style="display: none;">
@@ -1437,7 +1458,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { margin: 0 0 0 8px; paddi
     </div>
 
     <script>
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.7';
 const KEY_DATA = 'smart_budget_data_autosync';
 const KEY_PLAN = 'smart_budget_savings_settings';
 const KEY_PIN = 'smart_budget_security_pin';
@@ -1464,7 +1485,7 @@ const ACCENTS = {
 };
 function loadPrefs() {
     let p = {}; try { p = JSON.parse(localStorage.getItem(KEY_PREFS)) || {}; } catch {}
-    return { lang: p.lang === 'en' ? 'en' : 'it', cur: CURRENCIES[p.cur] ? p.cur : '€', accent: ACCENTS[p.accent] ? p.accent : 'blu' };
+    return { lang: p.lang === 'en' ? 'en' : 'it', cur: CURRENCIES[p.cur] ? p.cur : '€', accent: ACCENTS[p.accent] ? p.accent : 'blu', weeks: p.weeks === 'avg' ? 'avg' : '4' };
 }
 let prefs = loadPrefs();
 let LOCALE = LOCALES[prefs.lang], CUR = prefs.cur;
@@ -1638,7 +1659,7 @@ function persist() {
     } catch { showToast('⚠️ Memoria piena: dati NON salvati. Fai un backup!'); }
     if (mirrorEnabled) scheduleMirror();
 }
-function saveData() { persist(); renderApp(); }
+function saveData() { persist(); renderApp(); if (typeof checkBudgetAlerts === 'function') setTimeout(checkBudgetAlerts, 500); }
 
 /* ---------- Cifratura (password + Face ID) ---------- */
 // Una chiave casuale (AES-GCM) cifra i dati. La chiave è protetta dalla password (PBKDF2)
@@ -1942,6 +1963,7 @@ async function requestNotificationPermission() {
     checkRecurringNotifications();
 }
 async function checkRecurringNotifications() {
+    if (typeof checkWeeklyDigest === 'function') checkWeeklyDigest();
     if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
     const reg = await navigator.serviceWorker.ready;
     const today = localDate();
@@ -2525,7 +2547,12 @@ function forecast(now = new Date()) {
     return { daily, expense, balance: round2(cur.income + inInc - expense), upcoming: round2(inExp), unknown };
 }
 
-const FREQ_PER_MONTH = { Giornaliera: 365 / 12, Settimanale: 52 / 12, Mensile: 1, Trimestrale: 1 / 3, Semestrale: 1 / 6, Annuale: 1 / 12 };
+// Quante volte l'anno scade ciascuna frequenza (valore esatto, usato per i totali annui)
+const FREQ_PER_YEAR = { Giornaliera: 365, Settimanale: 52, Mensile: 12, Trimestrale: 4, Semestrale: 2, Annuale: 1 };
+// Equivalente mensile: con «4 settimane» una voce settimanale vale 4 volte al mese (e una giornaliera 30); con «media annua» si usa 52/12 e 365/12
+const freqPerMonth = f => prefs.weeks === '4' && f === 'Settimanale' ? 4 : prefs.weeks === '4' && f === 'Giornaliera' ? 30 : (FREQ_PER_YEAR[f] || 12) / 12;
+const recMonthly = r => r.amount * freqPerMonth(r.frequency);
+const recYearly = r => r.amount * (FREQ_PER_YEAR[r.frequency] || 12);
 const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
 // Scadenze ricorrenti da oggi a fine mese (le scadute contano come "oggi")
 function upcomingEvents(now = new Date()) {
@@ -2596,7 +2623,7 @@ function renderSubscriptions() {
     const all = data.recurring.filter(r => r.type === 'Entrata' || r.type === 'Uscita');
     $('subs-card').style.display = all.length ? 'block' : 'none';
     if (!all.length) return;
-    const monthly = r => r.amount * (FREQ_PER_MONTH[r.frequency] || 1), limit = localDate(new Date(Date.now() + 30 * 86400000));
+    const monthly = recMonthly, limit = localDate(new Date(Date.now() + 30 * 86400000));
     const next30 = list => list.reduce((a, r) => {
         let d = r.nextDate, n = 0;
         for (let i = 0; d <= limit && i < 400; i++) { n += r.amount; d = calculateNextDueDate(d, r.frequency, r.anchorDay); }
@@ -2604,15 +2631,16 @@ function renderSubscriptions() {
     }, 0);
     const groups = ['Entrata', 'Uscita'].map(type => {
         const items = all.filter(r => r.type === type), fixed = items.filter(r => r.amount > 0);
-        return { type, items, fixed, variable: items.length - fixed.length, month: round2(fixed.reduce((a, r) => a + monthly(r), 0)), in30: round2(next30(fixed)) };
+        return { type, items, fixed, variable: items.length - fixed.length, month: round2(fixed.reduce((a, r) => a + monthly(r), 0)), year: round2(fixed.reduce((a, r) => a + recYearly(r), 0)), in30: round2(next30(fixed)) };
     });
     const [inc, out] = groups, margin = round2(inc.month - out.month), variable = inc.variable + out.variable;
     $('subs-summary').innerHTML = `${inc.items.length ? `<div class="budget-info"><span>Entrate fisse al mese</span><strong style="color:var(--success)">${secret(inc.month)}</strong></div>` : ''}
         ${out.items.length ? `<div class="budget-info"><span>Uscite fisse al mese</span><strong style="color:var(--danger)">${money(out.month)}</strong></div>` : ''}
         ${inc.items.length && out.items.length ? `<div class="budget-info"><span><strong>Margine fisso mensile</strong></span><strong style="color:${margin >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(margin)}</strong></div>` : ''}
-        ${out.items.length ? `<div class="budget-info"><span>Uscite fisse annue</span><strong>${money(round2(out.month * 12))}</strong></div>` : ''}
-        ${inc.items.length ? `<div class="budget-info"><span>Entrate fisse annue</span><strong>${secret(round2(inc.month * 12))}</strong></div>` : ''}
+        ${out.items.length ? `<div class="budget-info"><span>Uscite fisse annue</span><strong>${money(out.year)}</strong></div>` : ''}
+        ${inc.items.length ? `<div class="budget-info"><span>Entrate fisse annue</span><strong>${secret(inc.year)}</strong></div>` : ''}
         <div class="budget-info"><span>Prossimi 30 giorni</span><strong>${inc.items.length ? `<span style="color:var(--success)">+${secret(inc.in30)}</span> ` : ''}${out.items.length ? `<span style="color:var(--danger)">−${money(out.in30)}</span>` : ''}</strong></div>
+        ${prefs.weeks === '4' && all.some(r => r.amount > 0 && (r.frequency === 'Settimanale' || r.frequency === 'Giornaliera')) ? `<p class="empty" style="text-align:left">Le voci settimanali valgono 4 volte al mese (giornaliere 30); i totali annui usano 52 settimane (365 giorni). Cambia da Aspetto, lingua e valuta.</p>` : ''}
         ${variable ? `<p class="empty" style="text-align:left">${variable} ${variable === 1 ? 'scadenza a importo variabile non inclusa' : 'scadenze a importo variabile non incluse'}.</p>` : ''}`;
     const change = (r, good) => {
         const hist = data.transactions.filter(t => t.recurringId === r.id).sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -2623,7 +2651,7 @@ function renderSubscriptions() {
     const titles = { Entrata: '💰 Entrate fisse', Uscita: '💳 Uscite fisse (abbonamenti, affitto…)' };
     $('subs-list').innerHTML = groups.filter(g => g.fixed.length).map(g => `<h3 style="font-size:0.85rem;margin:12px 0 4px">${titles[g.type]}</h3>`
         + [...g.fixed].sort((a, b) => monthly(b) - monthly(a)).map(r => `<div class="budget-item"><div class="budget-info"><span><strong>${esc(r.desc)}</strong> <small class="muted">${esc(r.frequency)}</small></span><span>${(g.type === 'Entrata' ? secret : money)(r.amount)}</span></div>
-        <div class="empty" style="text-align:left">≈ ${(g.type === 'Entrata' ? secret : money)(round2(monthly(r)))}/mese • ${(g.type === 'Entrata' ? secret : money)(round2(monthly(r) * 12))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r, g.type === 'Entrata')}</div></div>`).join('')).join('');
+        <div class="empty" style="text-align:left">≈ ${(g.type === 'Entrata' ? secret : money)(round2(monthly(r)))}/mese • ${(g.type === 'Entrata' ? secret : money)(round2(recYearly(r)))}/anno • prossimo ${fmtDate(fromYMD(r.nextDate))}${change(r, g.type === 'Entrata')}</div></div>`).join('')).join('');
 }
 
 function renderAnalytics() {
@@ -2766,13 +2794,15 @@ function renderDashboard() {
     const pj = projectBalance(now);
     $('end-month-prediction-text').innerHTML += ` Saldo previsto a fine mese su tutti i conti: <strong style="color:${pj.end >= 0 ? 'var(--success)' : 'var(--danger)'}">${secret(pj.end)}</strong>.`
         + (pj.min < 0 ? ` <strong style="color:var(--danger)">⚠️ Il saldo potrebbe scendere sotto zero intorno al ${fmtDate(fromYMD(pj.minDate))} (minimo ${secret(pj.min)}).</strong>` : '');
-    renderToday();
+    renderToday(); renderWeek();
     const rate = s.income > 0 ? flow / s.income * 100 : 0;
     $('advice-text').textContent = !s.income && !s.expense ? 'Nessuna transazione questo mese.' : flow < 0 ? '⚠️ Uscite superiori alle entrate!' : rate >= 20 ? `🌟 Risparmiato il ${rate.toFixed(1)}% questo mese.` : 'Gestione stabile.';
     $('budget-alerts-container').innerHTML = data.categories.Uscita.filter(c => c.limit > 0 || s.byCategory[c.name] > 0).map(c => {
         const spent = s.byCategory[c.name] || 0, lim = effectiveLimit(c, now.getFullYear(), now.getMonth()), carry = round2(lim - c.limit), pct = lim > 0 ? spent / lim * 100 : 0;
+        const rest = round2(lim - spent), dleft = daysInMonth(now.getFullYear(), now.getMonth()) - now.getDate() + 1;
+        const pace = lim > 0 ? `<small class="muted bud-pace">${rest > 0 ? `restano ${money(rest)} • circa ${money(round2(rest / Math.max(1, dleft)))} al giorno` : `superato di ${money(Math.abs(rest))}`}</small>` : '';
         return `<div class="budget-item"><div class="budget-info"><span><strong>${esc(c.emoji)} ${esc(c.name)}</strong></span><span>${money(spent)} / ${money(lim)}${carry > 0 ? ` <small class="muted">(+${money(carry)} riportati)</small>` : ''}</span></div>
-            <div class="progress-bar-container" role="progressbar" aria-label="${esc(c.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(pct, 100))}"><div class="progress-bar" style="width:${Math.min(pct, 100)}%;background:${pct >= 100 ? 'var(--danger)' : pct >= 80 ? 'var(--warning)' : 'var(--success)'}"></div></div></div>`;
+            <div class="progress-bar-container" role="progressbar" aria-label="${esc(c.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(pct, 100))}"><div class="progress-bar" style="width:${Math.min(pct, 100)}%;background:${pct >= 100 ? 'var(--danger)' : pct >= 80 ? 'var(--warning)' : 'var(--success)'}"></div></div>${pace}</div>`;
     }).join('');
 }
 function renderManagers() {
@@ -4551,6 +4581,36 @@ Obbligazione|Bond
 Altro tipo|Other
 Azioni|Stocks
 Obbligazioni|Bonds
+Mese per le voci settimanali|Month for weekly items
+4 settimane|4 weeks
+Media annua (52÷12)|Yearly average (52÷12)
+Le voci settimanali valgono 4 volte al mese (giornaliere 30); i totali annui usano 52 settimane (365 giorni). Cambia da Aspetto, lingua e valuta.|Weekly items count 4 times a month (daily ones 30); yearly totals use 52 weeks (365 days). Change it in Appearance, language and currency.
+Cerca|Search
+🎨 Aspetto, lingua e valuta|🎨 Appearance, language and currency
+🔍 Cerca|🔍 Search
+Descrizione, categoria, importo, data, #tag…|Description, category, amount, date, #tag…
+Scrivi almeno 2 caratteri.|Type at least 2 characters.
+Nessun risultato.|No results.
+Movimenti ({1})|Transactions ({1})
+Ricorrenti|Recurring
+Barattoli|Jars
+Investimenti|Investments
+Obiettivo|Goal
+Mostrati i primi {1}: affina la ricerca.|Showing the first {1}: refine your search.
+📆 Prossimi 7 giorni|📆 Next 7 days
+scaduta|overdue
+importo variabile|variable amount
+~scadenze • uscite previste|due • expected expenses
+~scadenza • uscite previste|due • expected expenses
+restano {1} • circa {2} al giorno|{1} left • about {2} per day
+superato di {1}|exceeded by {1}
+SmartBudget - Budget|SmartBudget - Budget
+SmartBudget - Settimana|SmartBudget - Week
+{1} scadenza nei prossimi 7 giorni|{1} due in the next 7 days
+{1} scadenze nei prossimi 7 giorni|{1} due in the next 7 days
+~budget superato|budget exceeded
+~hai usato l'80% del budget|you've used 80% of the budget
+~ altri)| more)
 Pagamento carta|Card payment
 Prelievo contanti|Cash withdrawal
 Addebito diretto|Direct debit
@@ -4667,6 +4727,7 @@ function applyAccent() {
 }
 function savePrefs() { try { localStorage.setItem(KEY_PREFS, JSON.stringify(prefs)); } catch {} }
 function setPrefs(next) {
+    if (next.weeks && next.weeks !== prefs.weeks) { /* ricalcolo dei totali fissi */ }
     const langChanged = next.lang !== undefined && next.lang !== prefs.lang;
     Object.assign(prefs, next);
     LOCALE = LOCALES[prefs.lang]; CUR = prefs.cur;
@@ -4680,9 +4741,10 @@ function setPrefs(next) {
 function openPrefs() {
     closeSidebar();
     const chips = (name, items, cur) => items.map(([v, l]) => `<button type="button" class="chip pref-chip ${v === cur ? 'on' : ''}" data-pref="${name}" data-val="${esc(v)}" aria-pressed="${v === cur}">${esc(l)}</button>`).join('');
-    openModal('Aspetto, lingua e valuta', `<div class="form-group"><label>Lingua</label><div class="pref-row">${chips('lang', [['it', 'Italiano'], ['en', 'English']], prefs.lang)}</div></div>
+    openModal('🎨 Aspetto, lingua e valuta', `<div class="form-group"><label>Lingua</label><div class="pref-row">${chips('lang', [['it', 'Italiano'], ['en', 'English']], prefs.lang)}</div></div>
         <div class="form-group"><label>Valuta</label><div class="pref-row">${chips('cur', Object.entries(CURRENCIES).map(([k]) => [k, k]), prefs.cur)}</div>
         <p class="empty" style="text-align:left">Cambia solo il simbolo: gli importi non vengono convertiti.</p></div>
+        <div class="form-group"><label>Mese per le voci settimanali</label><div class="pref-row">${chips('weeks', [['4', '4 settimane'], ['avg', 'Media annua (52÷12)']], prefs.weeks)}</div></div>
         <div class="form-group"><label>Colore</label><div class="pref-row">${Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="pref-dot ${k === prefs.accent ? 'on' : ''}" data-pref="accent" data-val="${k}" style="background:${a.p}" aria-label="${a.name}" aria-pressed="${k === prefs.accent}"></button>`).join('')}</div></div>
         <button type="button" onclick="closeQuickModal()">Chiudi</button>`);
     $('fab-modal-content').querySelectorAll('[data-pref]').forEach(b => b.onclick = () => { setPrefs({ [b.dataset.pref]: b.dataset.val }); openPrefs(); });
@@ -4714,6 +4776,103 @@ document.addEventListener('visibilitychange', () => {
     renderApp(); checkRecurringNotifications();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeQuickModal(); closeSidebar(); } });
+/* ---------- v4.7: avvisi budget, prossimi 7 giorni, ricerca globale ---------- */
+const KEY_BALERT = 'smart_budget_budget_alerts';
+// Stato dei budget del mese: spesa, limite, residuo e quanto si può spendere al giorno
+function budgetStatus(now = new Date()) {
+    const y = now.getFullYear(), m = now.getMonth(), s = monthTotals(y, m), left = daysInMonth(y, m) - now.getDate() + 1;
+    return data.categories.Uscita.filter(c => c.limit > 0).map(c => {
+        const spent = s.byCategory[c.name] || 0, lim = effectiveLimit(c, y, m), rest = round2(lim - spent);
+        return { c, spent, lim, rest, pct: lim > 0 ? spent / lim * 100 : 0, perDay: rest > 0 ? round2(rest / Math.max(1, left)) : 0, left };
+    });
+}
+// Avvisa una sola volta per mese e per livello (80% e 100%); mai importi nel testo, solo percentuali
+function checkBudgetAlerts() {
+    const key = localMonth(); let st = readJSON(KEY_BALERT);
+    if (st?.m !== key) st = { m: key, f: {} };
+    const fresh = [];
+    budgetStatus().forEach(b => {
+        const lvl = b.pct >= 100 ? 2 : b.pct >= 80 ? 1 : 0;
+        if (lvl > (st.f[b.c.name] || 0)) { st.f[b.c.name] = lvl; fresh.push({ b, lvl }); }
+    });
+    try { localStorage.setItem(KEY_BALERT, JSON.stringify(st)); } catch {}
+    if (!fresh.length || locked) return;
+    const top = fresh.sort((a, c) => c.lvl - a.lvl)[0], more = fresh.length - 1;
+    const msg = `${top.lvl === 2 ? '🚨' : '⚠️'} ${top.b.c.name}: ${top.lvl === 2 ? 'budget superato' : 'hai usato l\'80% del budget'}${more > 0 ? ` (+${more} altri)` : ''}`;
+    showToast(msg);
+    if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator)
+        navigator.serviceWorker.ready.then(r => r.showNotification(trString('SmartBudget - Budget'), { body: trString(msg), tag: 'budget-' + key, icon: './icon-192.png' })).catch(() => {});
+}
+function weekItems(now = new Date()) {
+    const today = localDate(now), end = localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 12)), out = [];
+    data.recurring.forEach(r => {
+        if (r.type === 'Giroconto') return;
+        let d = r.nextDate;
+        for (let i = 0; d <= end && i < 60; i++) { out.push({ r, date: d < today ? today : d, late: d < today }); d = calculateNextDueDate(d, r.frequency, r.anchorDay); }
+    });
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+function renderWeek() {
+    const items = weekItems(), card = $('week-card');
+    card.style.display = items.length ? 'block' : 'none';
+    if (!items.length) return;
+    const out = items.filter(i => i.r.type === 'Uscita').reduce((a, i) => a + i.r.amount, 0);
+    $('week-list').innerHTML = items.map(i => `<div class="budget-item week-row" onclick="openRecurringByNotification(${i.r.id})"><div class="budget-info"><span><strong>${esc(i.r.desc)}</strong> <small class="muted">${i.late ? 'scaduta' : fmtDate(fromYMD(i.date))}</small></span><span style="color:var(--${i.r.type === 'Entrata' ? 'success' : 'text'})">${i.r.amount > 0 ? (i.r.type === 'Entrata' ? secret(i.r.amount) : money(i.r.amount)) : 'importo variabile'}</span></div></div>`).join('')
+        + `<p class="empty" style="text-align:left">${items.length} ${items.length === 1 ? 'scadenza' : 'scadenze'} • uscite previste <strong>${money(round2(out))}</strong></p>`;
+}
+// Riepilogo settimanale: una sola notifica per settimana, senza importi
+async function checkWeeklyDigest() {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+    const d = new Date(), monday = localDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7), 12));
+    if (localStorage.getItem('smart_budget_digest') === monday) return;
+    const n = weekItems().length; if (!n) return;
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(trString('SmartBudget - Settimana'), { body: trString(`${n} ${n === 1 ? 'scadenza' : 'scadenze'} nei prossimi 7 giorni`), tag: 'digest-' + monday, icon: './icon-192.png' });
+        localStorage.setItem('smart_budget_digest', monday);
+    } catch {}
+}
+/* ---- Ricerca globale ---- */
+const normSearch = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function searchAll(q) {
+    const n = normSearch(q).trim(); if (n.length < 2) return null;
+    const num = n.replace(/[^\d.,]/g, '') && /^[\d.,\s]+$/.test(n) ? n.replace(/\s/g, '') : '';
+    const amt = v => { const f = [Math.abs(v).toFixed(2), String(Math.abs(v)).replace('.', ','), NUM_IT.format(Math.abs(v))].map(normSearch); return num && f.some(x => x.includes(num)); };
+    const has = (...f) => f.some(x => normSearch(x).includes(n));
+    const tx = data.transactions.filter(t => has(t.desc, t.category, t.accountName, t.toAccount, fmtDate(new Date(t.date)), t.type) || amt(t.amount))
+        .sort((a, b) => b.date.localeCompare(a.date));
+    return {
+        tx,
+        rec: data.recurring.filter(r => has(r.desc, r.category, r.frequency) || amt(r.amount)),
+        cat: ['Uscita', 'Entrata'].flatMap(t => data.categories[t].filter(c => has(c.name)).map(c => ({ ...c, type: t }))),
+        acc: data.accounts.filter(a => has(a.name)),
+        jar: data.jars.filter(j => has(j.name)),
+        inv: data.investments.filter(p => has(p.name, p.kind))
+    };
+}
+function openSearch() {
+    openModal('🔍 Cerca', `<div class="form-group"><input type="search" id="gs-input" placeholder="Descrizione, categoria, importo, data, #tag…" autocomplete="off" enterkeyhint="search"></div><div id="gs-results"></div>`);
+    const inp = $('gs-input'); inp.oninput = renderSearch; setTimeout(() => inp.focus(), 150); renderSearch();
+}
+function renderSearch() {
+    const box = $('gs-results'); if (!box) return;
+    const r = searchAll($('gs-input').value);
+    if (!r) { box.innerHTML = '<p class="empty">Scrivi almeno 2 caratteri.</p>'; return; }
+    const sec = (title, rows) => rows.length ? `<div class="gs-sec"><div class="gs-title">${title}</div>${rows.join('')}</div>` : '';
+    const row = (js, main, sub, val) => `<button type="button" class="gs-row" onclick="${js}"><span class="gs-main"><strong>${main}</strong><small>${sub}</small></span><span class="gs-val">${val}</span></button>`;
+    const MAX = 25, signed = t => t.type === 'Entrata' ? secret(t.amount) : t.type === 'Uscita' ? `−${money(Math.abs(t.amount))}` : money(Math.abs(t.amount));
+    const html = sec(`Movimenti (${r.tx.length})`, r.tx.slice(0, MAX).map(t => row(`gsOpenTx(${t.id})`, esc(t.desc || t.category || t.type), `${fmtDate(new Date(t.date))} • ${esc(t.category || t.type)} • ${esc(t.accountName || '')}`, signed(t))))
+        + (r.tx.length > MAX ? `<p class="empty">Mostrati i primi ${MAX}: affina la ricerca.</p>` : '')
+        + sec('Ricorrenti', r.rec.map(x => row(`gsGo('recurring',${x.id})`, esc(x.desc), `${esc(prefs.lang === 'en' ? trString(x.frequency) : x.frequency)} • ${esc(x.category || x.type)}`, x.amount > 0 ? (x.type === 'Entrata' ? secret(x.amount) : money(x.amount)) : '—')))
+        + sec('Categorie', r.cat.map(c => row(`gsGo('categories')`, `${esc(c.emoji)} ${esc(c.name)}`, c.type === 'Uscita' ? 'Uscita' : 'Entrata', c.limit > 0 ? money(c.limit) : '')))
+        + sec('Conti', r.acc.map(a => row(`gsGo('patrimony')`, esc(a.name), 'Conto', secret(a.balance))))
+        + sec('Barattoli', r.jar.map(j => row(`gsGo('savings')`, esc(j.name), 'Obiettivo', secret(j.current))))
+        + sec('Investimenti', r.inv.map(p => row(`gsGo('investments')`, esc(p.name), esc(invKindName(p.kind)), secret(round2(p.qty * p.price)))));
+    box.innerHTML = html || '<p class="empty">Nessun risultato.</p>';
+    if (prefs.lang === 'en') trWalk(box);
+}
+function gsOpenTx(id) { closeQuickModal(); setTimeout(() => openTransactionForm(id), 120); }
+function gsGo(tab, id) { closeQuickModal(); switchTab(tab); if (id) setTimeout(() => openRecurringByNotification(id), 150); }
     </script>
 </body>
 </html>
